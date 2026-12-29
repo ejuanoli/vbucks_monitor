@@ -278,7 +278,7 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
         <select class="sel" id="ordem"><option value="manual">Minha ordem</option><option value="vb">Mais V-Bucks</option><option value="nivel">Maior nível</option><option value="nome">Nome (A–Z)</option><option value="mis">Mais missões</option></select>
       </div>
       <div class="tbl" id="tbl">
-        <div class="cols thead"><div></div><div>Conta</div><div class="c-niv">Nível</div><div>V-Bucks</div><div class="c-prev">Previsão</div><div class="c-dias">Sequência</div><div>Missões</div><div>Login de hoje</div><div></div></div>
+        <div class="cols thead"><div></div><div>Conta</div><div class="c-niv">Nível</div><div>V-Bucks</div><div class="c-prev">Previsão</div><div class="c-dias">Dias</div><div>Missões</div><div>Login de hoje</div><div></div></div>
         <div id="lista"></div>
       </div>
     </section>
@@ -437,6 +437,15 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
     for (; ;) { var k = d.toISOString().slice(0, 10); if (logins[k] && logins[k][id]) { s++; d.setUTCDate(d.getUTCDate() - 1); } else break; }
     return s;
   }
+  /* dias seguidos em que TODAS as contas entraram (o mesmo número do aplicativo) */
+  function sequenciaGeral() {
+    if (!contas.length) return 0;
+    var s = 0, d = new Date();
+    var todos = function (k) { var l = logins[k]; return !!l && contas.every(function (c) { return l[c.id]; }); };
+    if (!todos(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() - 1);
+    for (; ;) { var k = d.toISOString().slice(0, 10); if (todos(k)) { s++; d.setUTCDate(d.getUTCDate() - 1); } else break; }
+    return s;
+  }
   var CORES = ['#3da0ff', '#f5a623', '#b45cf0', '#22c55e', '#e5484d', '#14b8a6', '#ec4899', '#6366f1'];
   function cor(c) { var k = contas.indexOf(c); return CORES[(k < 0 ? 0 : k) % CORES.length]; }
   function sigla(c) {
@@ -487,7 +496,7 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
   }
   function stat(t, v, s, cls) { return '<div class="stat ' + (cls || '') + '"><div class="t">' + t + '</div><div class="v num">' + v + '</div><div class="s">' + (s || '') + '</div></div>'; }
   function desenharContas() {
-    var tt = 0, tp = 0, obj = 0, mt = 0, alerta = 0;
+    var tt = 0, tp = 0, obj = 0, mt = 0, alerta = 0, sg = sequenciaGeral();
     contas.forEach(function (c) { tt += +c.vbucks || 0; tp += previsao(c); mt += mis(c); if (mis(c) >= MAX_MIS) alerta++; avaliar(c).forEach(function (r) { if (r.st !== 'saiu') obj += r.preco; }); });
     var f = feitas(), pend = contas.length - f;
     var lbl = new Date(diaKey() + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -495,7 +504,7 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
     html('#stats',
       stat('V-Bucks total', GEM + n(tt), contas.length + (contas.length === 1 ? ' conta' : ' contas')) +
       stat('Previsão total', GEM + n(tp), 'até a saída dos objetivos') +
-      stat('Login de hoje', f + '/' + contas.length, pend ? pend + (pend === 1 ? ' pendente' : ' pendentes') + ' · reinicia em <span class="tim">' + timer() + '</span>' : 'Tudo certo por hoje', pend ? 'warn' : 'ok') +
+      stat('Login de hoje', f + '/' + contas.length, (pend ? pend + (pend === 1 ? ' pendente' : ' pendentes') + ' · reinicia em <span class="tim">' + timer() + '</span>' : 'Tudo certo por hoje') + (sg ? '<br>Sequência de ' + sg + (sg === 1 ? ' dia' : ' dias') + ' com todas as contas' : ''), pend ? 'warn' : 'ok') +
       stat('Missões acumuladas', mt, alerta ? alerta + (alerta === 1 ? ' conta' : ' contas') + ' no máximo (' + MAX_MIS + ')' : 'Máximo de ' + MAX_MIS + ' por conta', alerta ? 'no' : ''));
     var dif = tp - obj, pct = obj > 0 ? Math.min(100, Math.round(tp / obj * 100)) : 0, cmp = $('#cmp');
     cmp.className = 'cmp' + (obj > 0 ? (dif >= 0 ? ' ok' : ' no') : '');
@@ -522,14 +531,14 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
     else recon(stLista, $('#lista'), lista, function (c) { return linha(c, manual); });
   }
   function linha(c, manual) {
-    var ent = entrou(c.id), ab = !!ui.abertos[c.id], m = mis(c), sq = sequencia(c.id);
+    var ent = entrou(c.id), ab = !!ui.abertos[c.id], m = mis(c), dd = diasMin(c);
     var s = '<article class="row" data-id="' + c.id + '"><div class="cols"' + (manual ? ' draggable="true"' : '') + '>' +
       '<div class="handle" title="' + (manual ? 'Arraste para reordenar' : '') + '">' + (manual ? '⋮⋮' : '') + '</div>' +
       '<div class="c-nome nome"><span class="av" style="background:' + cor(c) + '">' + esc(sigla(c)) + '</span><div class="tx"><b>' + esc(c.user) + (c.tag ? '<span class="tag">' + esc(c.tag) + '</span>' : '') + '</b><small>' + esc(c.mail || 'sem e-mail') + '</small></div></div>' +
       '<div class="c-niv lv">' + (c.nivel ? 'NV ' + c.nivel : '<span class="mut">—</span>') + '</div>' +
       '<div class="c-vb vbv num">' + GEM + n(c.vbucks) + '</div>' +
       '<div class="c-prev num mut">' + GEM + n(previsao(c)) + '</div>' +
-      '<div class="c-dias num" title="Dias seguidos de login">' + (sq ? sq + (sq === 1 ? ' dia' : ' dias') : '<span class="mut">—</span>') + '</div>' +
+      '<div class="c-dias num mut" title="Dias até o objetivo mais próximo">' + (dd == null ? '—' : dd + ' d') + '</div>' +
       '<div class="c-mis mis' + (m >= MAX_MIS ? ' max' : '') + '"><button class="btn sm ic gh" data-a="mis" data-d="-1" title="Fiz uma missão"' + (m <= 0 ? ' disabled' : '') + '>' + ico('minus') + '</button><b class="num">' + m + '</b><button class="btn sm ic gh" data-a="mis" data-d="1" title="Mais uma missão"' + (m >= MAX_MIS ? ' disabled' : '') + '>' + ico('plus') + '</button></div>' +
       '<div class="c-login"><button class="st ' + (ent ? 'ok' : 'no') + '" data-a="login" title="' + (ent ? 'Desfazer o login de hoje' : 'Confirmar o login de hoje (+100 V-Bucks)') + '">' + ico(ent ? 'check' : 'x') + (ent ? 'Entrei' : 'Pendente') + '</button></div>' +
       '<div class="c-acts acts"><button class="btn sm ic gh" data-a="edit" title="Editar">' + ico('edit') + '</button><button class="btn sm ic gh" data-a="del" title="Excluir">' + ico('trash') + '</button><button class="btn sm ic gh" data-a="exp" aria-expanded="' + ab + '" title="Detalhes">' + ico(ab ? 'up' : 'down') + '</button></div>' +
