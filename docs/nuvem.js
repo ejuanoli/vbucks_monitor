@@ -321,20 +321,26 @@
           if (!igual(r.doc, rem || {}) || !remotos[k]) envios.push({ chave: k, valor: r.doc, versao: remotos[k] ? remotos[k].versao : null });
         });
         // envia primeiro; só aplica no aparelho se o envio deu certo (evita perder alteração em corrida)
-        function enviar(i) {
-          if (i >= envios.length) return Promise.resolve(true);
-          var e = envios[i];
-          return rpc('vbm_gravar', { p_token: tk, p_chave: e.chave, p_valor: e.valor, p_versao: e.versao }).then(function (r2) {
-            if (!r2.ok) return r2;
-            var j = r2.json || {};
-            if (j.conflito) return 'conflito';
-            if (j.erro === 'sessao') return 'sessao';
-            if (j.erro) return { ok: false, status: 400, json: j };
-            nv[e.chave] = j.versao;
-            return enviar(i + 1);
+        // envia todos os documentos ao mesmo tempo (assim o outro aparelho vê tudo mudar junto)
+        function enviar() {
+          return Promise.all(envios.map(function (e) {
+            return rpc('vbm_gravar', { p_token: tk, p_chave: e.chave, p_valor: e.valor, p_versao: e.versao }).then(function (r2) {
+              if (!r2.ok) return r2;
+              var j = r2.json || {};
+              if (j.conflito) return 'conflito';
+              if (j.erro === 'sessao') return 'sessao';
+              if (j.erro) return { ok: false, status: 400, json: j };
+              nv[e.chave] = j.versao;
+              return true;
+            });
+          })).then(function (rs) {
+            for (var k = 0; k < rs.length; k++) if (rs[k] === 'sessao') return 'sessao';
+            for (var k2 = 0; k2 < rs.length; k2++) if (rs[k2] === 'conflito') return 'conflito';
+            for (var k3 = 0; k3 < rs.length; k3++) if (rs[k3] !== true) return rs[k3];
+            return true;
           });
         }
-        return enviar(0).then(function (r3) {
+        return enviar().then(function (r3) {
           if (r3 === 'conflito') return tentativas < 4 ? ciclo() : { ok: false, msg: 'Outro aparelho está salvando ao mesmo tempo. Tente de novo.' };
           if (r3 === 'sessao') { sessaoExpirou(); return { ok: false, msg: ERROS.sessao }; }
           if (r3 && r3.ok === false) return { ok: false, msg: traduzir(r3) };
@@ -368,7 +374,7 @@
     if (res.ok && Array.isArray(res.json)) { var o = {}; res.json.forEach(function (r) { o[r.chave] = r.versao; }); return o; }
     return null;
   }
-  var semVersoes = false; // servidor ainda sem a função vbm_versoes: usa vbm_ler (mais pesado)
+  var mudanca = null, semVersoes = false; // servidor ainda sem a função vbm_versoes: usa vbm_ler (mais pesado)
   function verificar() {
     if (!S.sessao || ocupado) return Promise.resolve();
     var tk = S.sessao.token;
@@ -378,7 +384,11 @@
       var v = versoesDe(res);
       if (!v) return;
       if (vistas === null) { vistas = v; return; }
-      if (JSON.stringify(v) !== JSON.stringify(vistas)) { vistas = v; return sincronizar(); }
+      var txt = JSON.stringify(v);
+      if (txt === JSON.stringify(vistas)) { mudanca = null; return; }
+      if (mudanca === txt) { mudanca = null; vistas = v; return sincronizar(); }
+      mudanca = txt; // mudou: confirma em 0,4 s para pegar todos os documentos de uma vez
+      raiz.setTimeout(verificar, 400);
     });
   }
   function ligarTempoReal() {
