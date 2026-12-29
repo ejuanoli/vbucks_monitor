@@ -299,7 +299,7 @@
     if (ocupado) { pendente = true; return Promise.resolve({ ok: true, adiado: true }); }
     ocupado = true;
     definir('sincronizando');
-    var tentativas = 0;
+    var tentativas = 0, refeitos = 0;
     function ciclo() {
       tentativas++;
       var tk = S.sessao && S.sessao.token;
@@ -310,6 +310,7 @@
         var remotos = {};
         res.json.forEach(function (r) { remotos[r.chave] = r; });
         var local = adaptador.ler();
+        var snap = JSON.stringify(local); // para saber se o usuário mexeu em algo enquanto sincronizávamos
         var agora = cfg.agora();
         var novoLocal = {}, novasBases = {}, envios = [], nv = {};
         Object.keys(remotos).forEach(function (k) { nv[k] = remotos[k].versao; });
@@ -344,6 +345,8 @@
           if (r3 === 'conflito') return tentativas < 4 ? ciclo() : { ok: false, msg: 'Outro aparelho está salvando ao mesmo tempo. Tente de novo.' };
           if (r3 === 'sessao') { sessaoExpirou(); return { ok: false, msg: ERROS.sessao }; }
           if (r3 && r3.ok === false) return { ok: false, msg: traduzir(r3) };
+          // se o usuário alterou algo durante o envio, não sobrescreve: refaz o ciclo já com a alteração
+          if (JSON.stringify(adaptador.ler()) !== snap && refeitos < 6) { refeitos++; vistas = nv; return ciclo(); }
           adaptador.aplicar(novoLocal);
           vistas = nv;
           S.base = novasBases;
