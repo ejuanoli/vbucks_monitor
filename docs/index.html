@@ -188,7 +188,11 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
  .fg{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.av.foto{background-size:cover;background-position:center;color:transparent}</style>
+.av.foto{background-size:cover;background-position:center;color:transparent}
+/* linhas: destaque ao passar o mouse */
+@media (hover:hover){.row .cols{transition:background .15s}.row .cols:hover{background:var(--surf2)}.lc:hover{background:var(--surf2)}}
+/* Entrei / Pendente: mesma largura, tudo em maiúsculas */
+.st{width:98px;justify-content:center;text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:700}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
