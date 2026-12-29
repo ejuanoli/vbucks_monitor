@@ -37,7 +37,11 @@
   function salvarSessao() { gravar(SKEY, { sessao: S.sessao, base: S.base, ultimo: S.ultimo }); }
   function avisar() { ouvintes.forEach(function (f) { try { f(estado()); } catch (e) { } }); }
   function definir(status, msg) { S.status = status; S.msg = msg || ''; avisar(); }
-  function estado() { return { logado: !!S.sessao, email: S.sessao && S.sessao.email || '', status: S.status, msg: S.msg, ultimo: S.ultimo }; }
+  function estado() {
+    var ss = S.sessao;
+    var usuario = ss && (ss.usuario || ss.email) || '';
+    return { logado: !!ss, usuario: usuario, email: ss && ss.usuario ? (ss.email || '') : '', status: S.status, msg: S.msg, ultimo: S.ultimo };
+  }
 
   /* ---------------- chamadas ao banco (funções SQL do Supabase: veja supabase/vbm_auth.sql) ---------------- */
   /** Chama uma função do banco (PostgREST /rpc). Devolve {ok, status, json}. */
@@ -59,7 +63,9 @@
     credenciais: 'Usuário ou senha incorretos.',
     bloqueado: 'Muitas tentativas erradas. Espere 10 minutos e tente de novo.',
     usuario_existe: 'Este usuário já existe. Entre com a senha.',
-    usuario_invalido: 'Digite um usuário ou e-mail com pelo menos 3 caracteres.',
+    usuario_invalido: 'O usuário precisa ter pelo menos 3 caracteres.',
+    email_invalido: 'Digite um e-mail válido (ou deixe em branco).',
+    email_existe: 'Este e-mail já está em uso por outro usuário.',
     senha_curta: 'A senha precisa ter pelo menos 6 caracteres.',
     sessao: 'Sua sessão expirou. Entre de novo.',
     tamanho: 'Os dados ficaram grandes demais para sincronizar.'
@@ -80,7 +86,7 @@
   /* ---------------- login ---------------- */
   function guardaSessao(j, usuario) {
     if (!j || !j.token) return false;
-    S.sessao = { token: j.token, email: j.usuario || usuario };
+    S.sessao = { token: j.token, usuario: j.usuario || usuario, email: j.email || '' };
     salvarSessao();
     return true;
   }
@@ -98,12 +104,12 @@
     });
   }
 
-  function cadastrar(usuario, senha) {
+  function cadastrar(usuario, senha, email) {
     usuario = String(usuario || '').trim();
     if (!usuario || !senha) return Promise.resolve({ ok: false, msg: 'Informe o usuário (ou e-mail) e a senha.' });
     if (senha.length < 6) return Promise.resolve({ ok: false, msg: ERROS.senha_curta });
     definir('entrando');
-    return rpc('vbm_registrar', { p_usuario: usuario, p_senha: senha }).then(function (res) {
+    return rpc('vbm_registrar', { p_usuario: usuario, p_senha: senha, p_email: String(email || '').trim() || null }).then(function (res) {
       if (!res.ok || !guardaSessao(res.json, usuario)) { var m = traduzir(res); definir('saiu', m); return { ok: false, msg: m }; }
       S.base = {};
       salvarSessao();
@@ -118,6 +124,31 @@
     return rpc('vbm_trocar_senha', { p_token: S.sessao.token, p_atual: atual, p_nova: nova }).then(function (res) {
       if (res.ok && res.json && res.json.ok) return { ok: true };
       return { ok: false, msg: res.json && res.json.erro === 'credenciais' ? 'A senha atual está incorreta.' : traduzir(res) };
+    });
+  }
+
+  /** Atribui/altera o usuário e o e-mail (exige a senha atual). */
+  function definirUsuario(senha, usuario, email) {
+    if (!S.sessao) return Promise.resolve({ ok: false, msg: ERROS.sessao });
+    return rpc('vbm_definir_usuario', { p_token: S.sessao.token, p_senha: senha || '', p_usuario: usuario, p_email: email || '' }).then(function (res) {
+      var j = res.json || {};
+      if (res.ok && j.ok) {
+        S.sessao.usuario = j.usuario; S.sessao.email = j.email || '';
+        salvarSessao(); avisar();
+        return { ok: true };
+      }
+      if (j.erro === 'sessao') { sessaoExpirou(); }
+      return { ok: false, msg: j.erro === 'credenciais' ? 'A senha atual está incorreta.' : traduzir(res) };
+    });
+  }
+
+  /** Lê do banco o usuário e o e-mail atuais (contas criadas só com e-mail, ou alteradas em outro aparelho). */
+  function atualizarPerfil() {
+    if (!S.sessao) return Promise.resolve();
+    return rpc('vbm_perfil', { p_token: S.sessao.token }).then(function (res) {
+      var j = res.json || {};
+      if (res.ok && j.usuario) { S.sessao.usuario = j.usuario; S.sessao.email = j.email || ''; salvarSessao(); avisar(); }
+      else if (j.erro === 'sessao') sessaoExpirou();
     });
   }
 
@@ -328,7 +359,7 @@
 
   var API = {
     configurar: function (a) { adaptador = a; carregarSessao(); avisar(); },
-    entrar: entrar, cadastrar: cadastrar, trocarSenha: trocarSenha, sair: sair,
+    entrar: entrar, cadastrar: cadastrar, trocarSenha: trocarSenha, definirUsuario: definirUsuario, atualizarPerfil: atualizarPerfil, sair: sair,
     sincronizar: sincronizar, agendar: agendar,
     estado: estado, ao: function (f) { ouvintes.push(f); },
     _testar: { cfg: cfg, S: S, MESCLAS: MESCLAS, carregarSessao: carregarSessao }
