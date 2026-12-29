@@ -82,14 +82,16 @@ select.sel,.inp{height:38px;padding:0 10px;border-radius:10px;border:1px solid v
 .chip[aria-pressed="true"]{background:var(--ac-dim);border-color:var(--ac);color:var(--ac)}
 /* tabela de contas */
 .tbl{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
-.cols{display:grid;grid-template-columns:30px minmax(200px,1.7fr) 74px minmax(110px,1fr) minmax(100px,.9fr) 60px 118px 120px 108px;align-items:center;gap:10px;padding:0 14px}
-.thead{height:38px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;border-bottom:1px solid var(--border);background:var(--surf2)}
+.cols{display:grid;grid-template-columns:24px minmax(150px,1fr) 92px 84px 78px 82px 92px 112px 34px;align-items:center;gap:6px;padding:0 12px;max-width:100%}
+.thead{white-space:nowrap;height:38px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;border-bottom:1px solid var(--border);background:var(--surf2)}
 .row{border-bottom:1px solid var(--border);content-visibility:auto;contain-intrinsic-size:auto 64px}
 .row:last-child{border-bottom:0}
 .row .cols{min-height:64px}
 @media (min-width:821px){
 .thead>div:nth-child(n+3),.row .c-niv,.row .c-vb,.row .c-prev,.row .c-dias,.row .c-mis,.row .c-login,.row .c-acts{text-align:center;justify-self:stretch;justify-content:center}
-.row .c-vb,.row .c-prev,.row .c-mis,.row .c-login,.row .c-acts{display:flex;align-items:center}
+.row .c-niv,.row .c-vb,.row .c-prev,.row .c-mis,.row .c-login,.row .c-acts{display:flex;align-items:center}
+.thead>div:nth-child(2){text-align:center}
+.lv{gap:4px}.lv b{min-width:26px;text-align:center}
 }
 .row.dragover{box-shadow:inset 0 2px 0 var(--ac)}
 .row.dragging{opacity:.45}
@@ -117,7 +119,7 @@ select.sel,.inp{height:38px;padding:0 10px;border-radius:10px;border:1px solid v
 .q button{flex:1;min-width:52px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surf);font-weight:700;color:var(--ac)}
 .q.neg button{color:var(--no)}.q button:hover{background:var(--surf3)}
 .q button:disabled{opacity:.35;cursor:default}
-.cust{display:flex;gap:6px}.cust input{flex:1;min-width:0}
+.btn.dng{color:var(--no)}
 .meta{padding:8px 0;border-bottom:1px solid var(--border)}.meta:last-child{border:0;padding-bottom:0}
 .meta .l{display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .meta small{color:var(--muted);display:block}
@@ -172,7 +174,7 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
 #toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:100}
 .toast{background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;box-shadow:var(--sh);animation:sobe .2s}
 @keyframes sobe{from{transform:translateY(8px);opacity:0}}
-@media (max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:30px minmax(180px,1.6fr) minmax(100px,1fr) 60px 118px 120px 100px}.cols .c-niv,.cols .c-prev{display:none}.det{grid-template-columns:1fr 1fr;padding-left:14px}}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:24px minmax(150px,1fr) 92px 84px 82px 92px 112px 34px}.cols .c-prev{display:none}.det{grid-template-columns:1fr 1fr;padding-left:14px}}
 @media (max-width:820px){
  .top-in{padding:8px 12px;gap:10px;flex-wrap:wrap}.nav{order:3;width:100%;overflow:auto}.sync span{display:none}
  main{padding:14px 12px 50px}
@@ -535,13 +537,13 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
     var s = '<article class="row" data-id="' + c.id + '"><div class="cols"' + (manual ? ' draggable="true"' : '') + '>' +
       '<div class="handle" title="' + (manual ? 'Arraste para reordenar' : '') + '">' + (manual ? '⋮⋮' : '') + '</div>' +
       '<div class="c-nome nome"><span class="av" style="background:' + cor(c) + '">' + esc(sigla(c)) + '</span><div class="tx"><b>' + esc(c.user) + (c.tag ? '<span class="tag">' + esc(c.tag) + '</span>' : '') + '</b><small>' + esc(c.mail || 'sem e-mail') + '</small></div></div>' +
-      '<div class="c-niv lv">' + (c.nivel ? 'NV ' + c.nivel : '<span class="mut">—</span>') + '</div>' +
+      '<div class="c-niv lv"><button class="btn sm ic gh" data-a="niv" data-d="-1" title="Diminuir nível"' + (!c.nivel ? ' disabled' : '') + '>' + ico('minus') + '</button><b class="num">' + (c.nivel || 0) + '</b><button class="btn sm ic gh" data-a="niv" data-d="1" title="Aumentar nível"' + (c.nivel >= 999 ? ' disabled' : '') + '>' + ico('plus') + '</button></div>' +
       '<div class="c-vb vbv num">' + GEM + n(c.vbucks) + '</div>' +
       '<div class="c-prev num mut">' + GEM + n(previsao(c)) + '</div>' +
       '<div class="c-dias num" title="Dias seguidos de login">' + (sq ? sq + (sq === 1 ? ' dia' : ' dias') : '<span class="mut">—</span>') + '</div>' +
       '<div class="c-mis mis' + (m >= MAX_MIS ? ' max' : '') + '"><button class="btn sm ic gh" data-a="mis" data-d="-1" title="Fiz uma missão"' + (m <= 0 ? ' disabled' : '') + '>' + ico('minus') + '</button><b class="num">' + m + '</b><button class="btn sm ic gh" data-a="mis" data-d="1" title="Mais uma missão"' + (m >= MAX_MIS ? ' disabled' : '') + '>' + ico('plus') + '</button></div>' +
       '<div class="c-login"><button class="st ' + (ent ? 'ok' : 'no') + '" data-a="login" title="' + (ent ? 'Desfazer o login de hoje' : 'Confirmar o login de hoje (+100 V-Bucks)') + '">' + (ent ? 'Entrei' : 'Pendente') + '</button></div>' +
-      '<div class="c-acts acts"><button class="btn sm ic gh" data-a="edit" title="Editar">' + ico('edit') + '</button><button class="btn sm ic gh" data-a="del" title="Excluir">' + ico('trash') + '</button><button class="btn sm ic gh" data-a="exp" aria-expanded="' + ab + '" title="Detalhes">' + ico(ab ? 'up' : 'down') + '</button></div>' +
+      '<div class="c-acts acts"><button class="btn sm ic gh" data-a="exp" aria-expanded="' + ab + '" title="Detalhes">' + ico(ab ? 'up' : 'down') + '</button></div>' +
       '</div>';
     if (ab) s += detalhes(c);
     return s + '</article>';
@@ -562,9 +564,8 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
     return '<div class="det" data-id="' + c.id + '">' +
       '<div class="box"><h4>Ajustar V-Bucks</h4><div class="q">' + q.map(function (x) { return '<button data-a="aj" data-d="' + x + '">+' + x + '</button>'; }).join('') + '</div>' +
       '<div class="q neg">' + q.map(function (x) { return '<button data-a="aj" data-d="-' + x + '"' + (v <= 0 ? ' disabled' : '') + '>−' + x + '</button>'; }).join('') + '</div>' +
-      '<div class="cust"><input class="inp" type="number" min="1" placeholder="Outro valor" aria-label="Outro valor"><button class="btn sm" data-a="ajmais">Adicionar</button><button class="btn sm" data-a="ajmenos"' + (v <= 0 ? ' disabled' : '') + '>Remover</button></div>' +
       '<div class="mut" style="margin-top:10px;font-size:12px">' + (ult ? 'Último login: ' + ultTxt(ult) : 'Último login: ainda não registrado') + ' · sequência de ' + sequencia(c.id) + ' dia(s)</div>' +
-      '<div style="margin-top:10px;display:flex;gap:6px"><button class="btn sm" data-a="up"' + (contas.indexOf(c) === 0 ? ' disabled' : '') + '>' + ico('up') + 'Subir</button><button class="btn sm" data-a="down"' + (contas.indexOf(c) === contas.length - 1 ? ' disabled' : '') + '>' + ico('down') + 'Descer</button><button class="btn sm" data-a="zerarmis"' + (mis(c) ? '' : ' disabled') + '>Zerar missões</button></div></div>' +
+      '<div style="margin-top:12px;display:flex;gap:6px"><button class="btn sm" data-a="edit">' + ico('edit') + 'Editar conta</button><button class="btn sm dng" data-a="del">' + ico('trash') + 'Excluir</button></div></div>' +
       '<div class="box"><h4>Objetivos</h4>' + mets + '</div>' +
       '<div class="box"><h4>Observações</h4><div class="obs">' + (c.obs ? esc(c.obs) : '<span class="mut">Sem observações.</span>') + '</div><h4 style="margin-top:14px">Histórico de V-Bucks</h4><div class="hist">' + hist + '</div></div></div>';
   }
@@ -647,21 +648,14 @@ dialog::backdrop{background:rgba(2,8,20,.6)}
     if (a === 'exp') { if (ui.abertos[c.id]) delete ui.abertos[c.id]; else ui.abertos[c.id] = 1; salvarUI(); }
     else if (a === 'login') { toggleLogin(c); toast((entrou(c.id) ? '+' + BONUS + ' V-Bucks · ' : 'Login desfeito · ') + c.user); }
     else if (a === 'mis') { var m = mis(c); if ((d > 0 && m >= MAX_MIS) || (d < 0 && m <= 0)) return; c.missoes = m + d; salvar('c'); }
+    else if (a === 'niv') { var nv = Math.max(0, Math.min(999, (+c.nivel || 0) + d)); if (nv === (+c.nivel || 0)) return; c.nivel = nv; salvar('c'); }
     else if (a === 'aj') { if (d < 0 && (+c.vbucks || 0) <= 0) return; ajustar(c, d, 'Ajuste manual'); salvar('c'); toast((d > 0 ? '+' : '−') + n(Math.abs(d)) + ' V-Bucks · ' + c.user); }
-    else if (a === 'ajmais' || a === 'ajmenos') {
-      var inp = raiz.querySelector('.cust input'), v = Math.round(+inp.value);
-      if (!(v > 0)) { inp.focus(); return; }
-      ajustar(c, a === 'ajmais' ? v : -v, 'Ajuste manual'); salvar('c'); toast((a === 'ajmais' ? '+' : '−') + n(v) + ' V-Bucks · ' + c.user);
-    }
-    else if (a === 'zerarmis') { c.missoes = 0; salvar('c'); }
-    else if (a === 'up' || a === 'down') { var i = contas.indexOf(c), j = i + (a === 'up' ? -1 : 1); if (j < 0 || j >= contas.length) return; contas[i] = contas[j]; contas[j] = c; ui.ordem = 'manual'; salvar('c'); }
     else if (a === 'edit') { abrirConta(c); return; }
     else if (a === 'del') { confirmar('Excluir conta', 'Excluir "' + c.user + '"? Esta ação não pode ser desfeita.', function () { contas = contas.filter(function (x) { return x !== c; }); delete ui.abertos[c.id]; salvar('c'); pedir(); toast('Conta excluída'); }); return; }
     pedir();
   }
   $('#lista').addEventListener('click', acao);
   $('#lgrid').addEventListener('click', acao);
-  $('#lista').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('.cust input')) { var b = e.target.parentNode.querySelector('[data-a="ajmais"]'); b.click(); } });
   var arrastando = null;
   $('#lista').addEventListener('dragstart', function (e) { var r = e.target.closest('.row'); if (!r) return; arrastando = r.dataset.id; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', arrastando); } catch (x) { } });
   $('#lista').addEventListener('dragover', function (e) { var r = e.target.closest('.row'); if (!r || !arrastando) return; e.preventDefault(); $$('.dragover').forEach(function (x) { x.classList.remove('dragover'); }); if (r.dataset.id !== arrastando) r.classList.add('dragover'); });
