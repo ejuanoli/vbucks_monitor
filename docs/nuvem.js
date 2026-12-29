@@ -26,6 +26,8 @@
   var pendente = false;
   var timer = null;
   var S = { sessao: null, base: {}, status: 'saiu', msg: '', ultimo: 0 };
+  var vistas = null; // versões dos documentos na nuvem na última sincronização
+  var enquete = null, ENQUETE_MS = 4000;
 
   /* ---------------- armazenamento local da sessão ---------------- */
   function ler(k) { try { return cfg.guardar ? cfg.guardar.get(k) : JSON.parse(raiz.localStorage.getItem(k)); } catch (e) { return null; } }
@@ -309,7 +311,8 @@
         res.json.forEach(function (r) { remotos[r.chave] = r; });
         var local = adaptador.ler();
         var agora = cfg.agora();
-        var novoLocal = {}, novasBases = {}, envios = [];
+        var novoLocal = {}, novasBases = {}, envios = [], nv = {};
+        Object.keys(remotos).forEach(function (k) { nv[k] = remotos[k].versao; });
         CHAVES.forEach(function (k) {
           if (local[k] === undefined) return; // este aparelho não trata esse documento
           var rem = remotos[k] ? remotos[k].valor : null;
@@ -327,6 +330,7 @@
             if (j.conflito) return 'conflito';
             if (j.erro === 'sessao') return 'sessao';
             if (j.erro) return { ok: false, status: 400, json: j };
+            nv[e.chave] = j.versao;
             return enviar(i + 1);
           });
         }
@@ -335,6 +339,7 @@
           if (r3 === 'sessao') { sessaoExpirou(); return { ok: false, msg: ERROS.sessao }; }
           if (r3 && r3.ok === false) return { ok: false, msg: traduzir(r3) };
           adaptador.aplicar(novoLocal);
+          vistas = nv;
           S.base = novasBases;
           S.ultimo = cfg.agora();
           salvarSessao();
@@ -354,14 +359,43 @@
   function agendar(ms) {
     if (!S.sessao) return;
     clearTimeout(timer);
-    timer = setTimeout(function () { sincronizar(); }, ms == null ? 3000 : ms);
+    timer = setTimeout(function () { sincronizar(); }, ms == null ? 700 : ms);
+  }
+
+  /* Tempo real: a cada poucos segundos (com a tela aberta) pergunta só as versões; se mudaram, sincroniza na hora. */
+  function versoesDe(res) {
+    if (res.ok && res.json && !res.json.erro && !Array.isArray(res.json)) return res.json;
+    if (res.ok && Array.isArray(res.json)) { var o = {}; res.json.forEach(function (r) { o[r.chave] = r.versao; }); return o; }
+    return null;
+  }
+  var semVersoes = false; // servidor ainda sem a função vbm_versoes: usa vbm_ler (mais pesado)
+  function verificar() {
+    if (!S.sessao || ocupado) return Promise.resolve();
+    var tk = S.sessao.token;
+    return rpc(semVersoes ? 'vbm_ler' : 'vbm_versoes', { p_token: tk }).then(function (res) {
+      if (!semVersoes && !res.ok && (res.status === 404 || (res.json && res.json.code === 'PGRST202'))) { semVersoes = true; return; }
+      if (res.ok && res.json && res.json.erro === 'sessao') { sessaoExpirou(); return; }
+      var v = versoesDe(res);
+      if (!v) return;
+      if (vistas === null) { vistas = v; return; }
+      if (JSON.stringify(v) !== JSON.stringify(vistas)) { vistas = v; return sincronizar(); }
+    });
+  }
+  function ligarTempoReal() {
+    if (enquete || !raiz.document || typeof raiz.setInterval !== 'function') return;
+    enquete = raiz.setInterval(function () {
+      if (raiz.document && raiz.document.visibilityState === 'hidden') return;
+      verificar();
+    }, ENQUETE_MS);
+    if (raiz.document && raiz.document.addEventListener) raiz.document.addEventListener('visibilitychange', function () { if (raiz.document.visibilityState === 'visible') verificar(); });
   }
 
   var API = {
-    configurar: function (a) { adaptador = a; carregarSessao(); avisar(); },
+    configurar: function (a) { adaptador = a; carregarSessao(); avisar(); if (!cfg.semTempoReal) ligarTempoReal(); },
     entrar: entrar, cadastrar: cadastrar, trocarSenha: trocarSenha, definirUsuario: definirUsuario, atualizarPerfil: atualizarPerfil, sair: sair,
     sincronizar: sincronizar, agendar: agendar,
     estado: estado, ao: function (f) { ouvintes.push(f); },
+    verificar: verificar,
     _testar: { cfg: cfg, S: S, MESCLAS: MESCLAS, carregarSessao: carregarSessao }
   };
   raiz.Nuvem = API;
