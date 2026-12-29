@@ -1,8 +1,9 @@
 /*
  * Nuvem: login e sincronização com o Supabase. O mesmo arquivo roda no app Android (WebView) e no site.
  *
- * - Login por e-mail e senha (Supabase Auth). A chave "anon" é pública por definição: quem protege os dados é a
- *   segurança por linha (RLS) da tabela vbm_documentos (veja supabase/vbm_schema.sql).
+ * - Login por usuário (ou e-mail) e senha guardados numa tabela SQL do Supabase, SEM e-mail de confirmação. As tabelas são
+ *   fechadas: tudo passa por funções do banco que conferem a sessão (veja supabase/vbm_auth.sql). A chave "anon" é
+ *   pública por definição; quem protege os dados são essas funções e o hash bcrypt da senha.
  * - Os dados continuam funcionando sem internet: o aparelho guarda tudo localmente e a nuvem só sincroniza.
  * - Cada "documento" (contas, logins, tenho, quero, perfil, raika, dias) é mesclado, não sobrescrito: contas por conta,
  *   logins por dia, tenho/quero por item. Assim o app e o site podem ser usados ao mesmo tempo sem perder alterações.
@@ -38,55 +39,58 @@
   function definir(status, msg) { S.status = status; S.msg = msg || ''; avisar(); }
   function estado() { return { logado: !!S.sessao, email: S.sessao && S.sessao.email || '', status: S.status, msg: S.msg, ultimo: S.ultimo }; }
 
-  /* ---------------- HTTP ---------------- */
-  function http(metodo, caminho, corpo, extra, token) {
+  /* ---------------- chamadas ao banco (funções SQL do Supabase: veja supabase/vbm_auth.sql) ---------------- */
+  /** Chama uma função do banco (PostgREST /rpc). Devolve {ok, status, json}. */
+  function rpc(nome, args) {
     var f = cfg.fetch || raiz.fetch.bind(raiz);
-    var h = { apikey: cfg.chave, 'Content-Type': 'application/json' };
-    h.Authorization = 'Bearer ' + (token || cfg.chave);
-    if (extra) for (var k in extra) h[k] = extra[k];
-    return f(cfg.url + caminho, { method: metodo, headers: h, body: corpo == null ? undefined : JSON.stringify(corpo) }).then(function (r) {
+    return f(cfg.url + '/rest/v1/rpc/' + nome, {
+      method: 'POST',
+      headers: { apikey: cfg.chave, Authorization: 'Bearer ' + cfg.chave, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args || {})
+    }).then(function (r) {
       return r.text().then(function (t) {
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
         return { ok: r.ok, status: r.status, json: j, texto: t };
       });
-    });
+    }).catch(function (e) { return { ok: false, status: 0, json: null, texto: String(e && e.message || e) }; });
   }
 
+  var ERROS = {
+    credenciais: 'Usuário ou senha incorretos.',
+    bloqueado: 'Muitas tentativas erradas. Espere 10 minutos e tente de novo.',
+    usuario_existe: 'Este usuário já existe. Entre com a senha.',
+    usuario_invalido: 'Digite um usuário ou e-mail com pelo menos 3 caracteres.',
+    senha_curta: 'A senha precisa ter pelo menos 6 caracteres.',
+    sessao: 'Sua sessão expirou. Entre de novo.',
+    tamanho: 'Os dados ficaram grandes demais para sincronizar.'
+  };
+
+  /** Mensagem em português para uma resposta com erro. */
   function traduzir(res) {
     var j = res.json || {};
-    var m = String(j.msg || j.message || j.error_description || j.error || res.texto || '').toLowerCase();
-    var c = String(j.error_code || j.code || '').toLowerCase();
-    if (c === 'invalid_credentials' || m.indexOf('invalid login') >= 0) return 'E-mail ou senha incorretos.';
-    if (c === 'email_not_confirmed' || m.indexOf('not confirmed') >= 0) return 'Confirme seu e-mail: abra a mensagem que enviamos e toque no link.';
-    if (c === 'user_already_exists' || m.indexOf('already registered') >= 0 || m.indexOf('already been registered') >= 0) return 'Este e-mail já tem cadastro. Entre com a senha.';
-    if (c === 'weak_password' || m.indexOf('at least') >= 0) return 'A senha precisa ter pelo menos 6 caracteres.';
-    if (m.indexOf('valid email') >= 0 || m.indexOf('invalid format') >= 0 || c === 'validation_failed') return 'Digite um e-mail válido.';
-    if (c === 'over_email_send_rate_limit' || m.indexOf('rate limit') >= 0 || res.status === 429) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
-    if (c === 'signup_disabled') return 'Novos cadastros estão desativados.';
-    if (res.status === 0 || m.indexOf('failed to fetch') >= 0 || m.indexOf('network') >= 0) return 'Sem conexão com a internet.';
+    if (res.status === 0) return 'Sem conexão com a internet.';
+    if (j.erro && ERROS[j.erro]) return ERROS[j.erro];
+    var cod = j.code || '';
+    if (cod === 'PGRST202' || cod === '42883' || res.status === 404) return 'O banco ainda não foi preparado: rode o arquivo supabase/vbm_auth.sql no Supabase (SQL Editor).';
+    if (res.status === 401 || res.status === 403) return 'O Supabase recusou o acesso (chave inválida).';
+    if (res.status === 429) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
     return 'Não foi possível concluir (erro ' + res.status + ').';
   }
 
-  function semRede(e) { return { ok: false, status: 0, json: null, texto: String(e && e.message || e) }; }
-
   /* ---------------- login ---------------- */
-  function guardaToken(j) {
-    if (!j || !j.access_token) return false;
-    S.sessao = {
-      access_token: j.access_token, refresh_token: j.refresh_token,
-      expira: cfg.agora() + (j.expires_in || 3600) * 1000 - 60000,
-      id: j.user && j.user.id || (S.sessao && S.sessao.id), email: j.user && j.user.email || (S.sessao && S.sessao.email)
-    };
+  function guardaSessao(j, usuario) {
+    if (!j || !j.token) return false;
+    S.sessao = { token: j.token, email: j.usuario || usuario };
     salvarSessao();
     return true;
   }
 
-  function entrar(email, senha) {
-    email = String(email || '').trim().toLowerCase();
-    if (!email || !senha) return Promise.resolve({ ok: false, msg: 'Informe o e-mail e a senha.' });
+  function entrar(usuario, senha) {
+    usuario = String(usuario || '').trim();
+    if (!usuario || !senha) return Promise.resolve({ ok: false, msg: 'Informe o usuário (ou e-mail) e a senha.' });
     definir('entrando');
-    return http('POST', '/auth/v1/token?grant_type=password', { email: email, password: senha }).catch(semRede).then(function (res) {
-      if (!res.ok || !guardaToken(res.json)) { var m = traduzir(res); definir('saiu', m); return { ok: false, msg: m }; }
+    return rpc('vbm_entrar', { p_usuario: usuario, p_senha: senha }).then(function (res) {
+      if (!res.ok || !guardaSessao(res.json, usuario)) { var m = traduzir(res); definir('saiu', m); return { ok: false, msg: m }; }
       S.base = {};
       salvarSessao();
       definir('pronto');
@@ -94,48 +98,42 @@
     });
   }
 
-  function cadastrar(email, senha) {
-    email = String(email || '').trim().toLowerCase();
-    if (!email || !senha) return Promise.resolve({ ok: false, msg: 'Informe o e-mail e a senha.' });
-    if (senha.length < 6) return Promise.resolve({ ok: false, msg: 'A senha precisa ter pelo menos 6 caracteres.' });
+  function cadastrar(usuario, senha) {
+    usuario = String(usuario || '').trim();
+    if (!usuario || !senha) return Promise.resolve({ ok: false, msg: 'Informe o usuário (ou e-mail) e a senha.' });
+    if (senha.length < 6) return Promise.resolve({ ok: false, msg: ERROS.senha_curta });
     definir('entrando');
-    return http('POST', '/auth/v1/signup', { email: email, password: senha }).catch(semRede).then(function (res) {
-      if (!res.ok) { var m = traduzir(res); definir('saiu', m); return { ok: false, msg: m }; }
-      if (guardaToken(res.json)) { S.base = {}; salvarSessao(); definir('pronto'); return sincronizar().then(function () { return { ok: true }; }); }
-      // sem sessão: o projeto exige confirmar o e-mail (ou o e-mail já existe e o Supabase não revela isso)
-      definir('saiu');
-      return { ok: false, confirmar: true, msg: 'Enviamos uma mensagem de confirmação para ' + email + '. Abra o link e depois entre aqui. Se o e-mail já tinha cadastro, use "Entrar".' };
+    return rpc('vbm_registrar', { p_usuario: usuario, p_senha: senha }).then(function (res) {
+      if (!res.ok || !guardaSessao(res.json, usuario)) { var m = traduzir(res); definir('saiu', m); return { ok: false, msg: m }; }
+      S.base = {};
+      salvarSessao();
+      definir('pronto');
+      return sincronizar().then(function () { return { ok: true }; });
     });
   }
 
-  function recuperar(email) {
-    email = String(email || '').trim().toLowerCase();
-    if (!email) return Promise.resolve({ ok: false, msg: 'Digite o e-mail para receber o link.' });
-    return http('POST', '/auth/v1/recover', { email: email }).catch(semRede).then(function (res) {
-      return res.ok ? { ok: true, msg: 'Se o e-mail tem cadastro, enviamos o link para criar uma nova senha.' } : { ok: false, msg: traduzir(res) };
+  function trocarSenha(atual, nova) {
+    if (!S.sessao) return Promise.resolve({ ok: false, msg: ERROS.sessao });
+    if (!atual || !nova) return Promise.resolve({ ok: false, msg: 'Informe a senha atual e a nova.' });
+    return rpc('vbm_trocar_senha', { p_token: S.sessao.token, p_atual: atual, p_nova: nova }).then(function (res) {
+      if (res.ok && res.json && res.json.ok) return { ok: true };
+      return { ok: false, msg: res.json && res.json.erro === 'credenciais' ? 'A senha atual está incorreta.' : traduzir(res) };
     });
   }
 
   function sair() {
-    var tk = S.sessao && S.sessao.access_token;
+    var tk = S.sessao && S.sessao.token;
     S.sessao = null; S.base = {}; S.ultimo = 0;
     gravar(SKEY, null);
     definir('saiu');
-    if (tk) http('POST', '/auth/v1/logout', null, null, tk).catch(function () { });
+    if (tk) rpc('vbm_sair', { p_token: tk });
     return Promise.resolve();
   }
 
-  /** Renova o token se estiver perto de vencer. */
-  function tokenValido() {
-    if (!S.sessao) return Promise.resolve(null);
-    if (cfg.agora() < S.sessao.expira) return Promise.resolve(S.sessao.access_token);
-    return http('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: S.sessao.refresh_token }).catch(semRede).then(function (res) {
-      if (res.ok && guardaToken(res.json)) return S.sessao.access_token;
-      if (res.status === 0) return S.sessao.access_token; // sem rede: tenta com o atual
-      S.sessao = null; gravar(SKEY, null);
-      definir('saiu', 'Sua sessão expirou. Entre de novo.');
-      return null;
-    });
+  function sessaoExpirou() {
+    S.sessao = null; S.base = {};
+    gravar(SKEY, null);
+    definir('saiu', ERROS.sessao);
   }
 
   /* ---------------- mesclagem ---------------- */
@@ -271,49 +269,45 @@
     var tentativas = 0;
     function ciclo() {
       tentativas++;
-      return tokenValido().then(function (tk) {
-        if (!tk) return { ok: false, msg: 'Sua sessão expirou. Entre de novo.' };
-        return http('GET', '/rest/v1/vbm_documentos?select=chave,valor,versao', null, null, tk).catch(semRede).then(function (res) {
-          if (res.status === 401) { S.sessao.expira = 0; return tentativas < 3 ? ciclo() : { ok: false, msg: 'Sessão inválida. Entre de novo.' }; }
-          if (!res.ok) {
-            var cod = res.json && (res.json.code || '');
-            if (cod === 'PGRST205' || cod === '42P01' || res.status === 404) return { ok: false, msg: 'O banco ainda não foi preparado: rode o arquivo supabase/vbm_schema.sql no Supabase.' };
-            return { ok: false, msg: traduzir(res) };
-          }
-          var remotos = {};
-          (res.json || []).forEach(function (r) { remotos[r.chave] = r; });
-          var local = adaptador.ler();
-          var agora = cfg.agora();
-          var novoLocal = {}, novasBases = {}, envios = [];
-          CHAVES.forEach(function (k) {
-            if (local[k] === undefined) return; // este aparelho não trata esse documento
-            var rem = remotos[k] ? remotos[k].valor : null;
-            var r = MESCLAS[k](rem, local[k], S.base[k], agora);
-            novoLocal[k] = r.local; novasBases[k] = r.base;
-            if (!igual(r.doc, rem || {}) || !remotos[k]) envios.push({ chave: k, valor: r.doc, versao: remotos[k] ? remotos[k].versao : null });
+      var tk = S.sessao && S.sessao.token;
+      if (!tk) return Promise.resolve({ ok: false, msg: ERROS.sessao });
+      return rpc('vbm_ler', { p_token: tk }).then(function (res) {
+        if (res.ok && res.json && res.json.erro === 'sessao') { sessaoExpirou(); return { ok: false, msg: ERROS.sessao }; }
+        if (!res.ok || !Array.isArray(res.json)) return { ok: false, msg: traduzir(res) };
+        var remotos = {};
+        res.json.forEach(function (r) { remotos[r.chave] = r; });
+        var local = adaptador.ler();
+        var agora = cfg.agora();
+        var novoLocal = {}, novasBases = {}, envios = [];
+        CHAVES.forEach(function (k) {
+          if (local[k] === undefined) return; // este aparelho não trata esse documento
+          var rem = remotos[k] ? remotos[k].valor : null;
+          var r = MESCLAS[k](rem, local[k], S.base[k], agora);
+          novoLocal[k] = r.local; novasBases[k] = r.base;
+          if (!igual(r.doc, rem || {}) || !remotos[k]) envios.push({ chave: k, valor: r.doc, versao: remotos[k] ? remotos[k].versao : null });
+        });
+        // envia primeiro; só aplica no aparelho se o envio deu certo (evita perder alteração em corrida)
+        function enviar(i) {
+          if (i >= envios.length) return Promise.resolve(true);
+          var e = envios[i];
+          return rpc('vbm_gravar', { p_token: tk, p_chave: e.chave, p_valor: e.valor, p_versao: e.versao }).then(function (r2) {
+            if (!r2.ok) return r2;
+            var j = r2.json || {};
+            if (j.conflito) return 'conflito';
+            if (j.erro === 'sessao') return 'sessao';
+            if (j.erro) return { ok: false, status: 400, json: j };
+            return enviar(i + 1);
           });
-          // envia primeiro; só aplica no aparelho se o envio deu certo (evita perder alteração em corrida)
-          function enviar(i) {
-            if (i >= envios.length) return Promise.resolve(true);
-            var e = envios[i];
-            var p = e.versao == null
-              ? http('POST', '/rest/v1/vbm_documentos', { chave: e.chave, valor: e.valor }, { Prefer: 'return=minimal' }, tk)
-              : http('PATCH', '/rest/v1/vbm_documentos?user_id=eq.' + S.sessao.id + '&chave=eq.' + e.chave + '&versao=eq.' + e.versao, { valor: e.valor }, { Prefer: 'return=representation' }, tk);
-            return p.catch(semRede).then(function (r2) {
-              if (e.versao == null) { if (r2.status === 409) return 'conflito'; if (!r2.ok) return r2; }
-              else { if (r2.ok && Array.isArray(r2.json) && r2.json.length === 0) return 'conflito'; if (!r2.ok) return r2; }
-              return enviar(i + 1);
-            });
-          }
-          return enviar(0).then(function (r3) {
-            if (r3 === 'conflito') return tentativas < 4 ? ciclo() : { ok: false, msg: 'Outro aparelho está salvando ao mesmo tempo. Tente de novo.' };
-            if (r3 && r3.ok === false) return { ok: false, msg: traduzir(r3) };
-            adaptador.aplicar(novoLocal);
-            S.base = novasBases;
-            S.ultimo = cfg.agora();
-            salvarSessao();
-            return { ok: true, enviados: envios.length };
-          });
+        }
+        return enviar(0).then(function (r3) {
+          if (r3 === 'conflito') return tentativas < 4 ? ciclo() : { ok: false, msg: 'Outro aparelho está salvando ao mesmo tempo. Tente de novo.' };
+          if (r3 === 'sessao') { sessaoExpirou(); return { ok: false, msg: ERROS.sessao }; }
+          if (r3 && r3.ok === false) return { ok: false, msg: traduzir(r3) };
+          adaptador.aplicar(novoLocal);
+          S.base = novasBases;
+          S.ultimo = cfg.agora();
+          salvarSessao();
+          return { ok: true, enviados: envios.length };
         });
       });
     }
@@ -334,7 +328,7 @@
 
   var API = {
     configurar: function (a) { adaptador = a; carregarSessao(); avisar(); },
-    entrar: entrar, cadastrar: cadastrar, recuperar: recuperar, sair: sair,
+    entrar: entrar, cadastrar: cadastrar, trocarSenha: trocarSenha, sair: sair,
     sincronizar: sincronizar, agendar: agendar,
     estado: estado, ao: function (f) { ouvintes.push(f); },
     _testar: { cfg: cfg, S: S, MESCLAS: MESCLAS, carregarSessao: carregarSessao }

@@ -547,6 +547,9 @@ body{font-feature-settings:'tnum' 1,'cv11' 1;-webkit-font-smoothing:antialiased;
 .nv-links{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
 .nv-links button{background:none;border:none;color:var(--ac);font-size:13px;font-weight:600;cursor:pointer;padding:8px 0}
 body.web .so-app{display:none!important}
+#nvBody .tiles div{min-width:0}
+#nvBody .tiles b{font-size:14px!important;overflow-wrap:anywhere;line-height:1.25}
+body:not([data-v="contas"]) #updWrap{display:none}
 body.sem-login #app,body.sem-login .tabs,body.sem-login #bLogin{visibility:hidden}
 #mNuvem.gate{background:var(--bg);align-items:center;padding:0 16px;-webkit-backdrop-filter:none;backdrop-filter:none}
 #mNuvem.gate .mbox{border-radius:24px;max-width:420px;margin:0 auto;border:1px solid var(--border)}
@@ -572,6 +575,7 @@ body.sem-login #app,body.sem-login .tabs,body.sem-login #bLogin{visibility:hidde
 
 <div class="today wait" id="today"></div>
 <div id="grid"></div>
+<div class="so-app" id="updWrap" style="margin-top:14px"><button class="tb" style="width:100%" onclick="updManual()" id="btnUpd"></button></div>
 <div class="ft"><span id="lastUp">—</span><button class="ib gh sm" data-i="database" data-s="18" aria-label="Backup" title="Backup" onclick="abrirBackup()"></button></div>
 
 <button class="ib fab" id="bLogin" data-i="check-circle" data-s="28" aria-label="Login diário" title="Login diário" onclick="abrirLogin()"><span class="dot" id="dLogin" hidden>0</span></button>
@@ -734,6 +738,13 @@ body.sem-login #app,body.sem-login .tabs,body.sem-login #bLogin{visibility:hidde
   <button class="mclose" data-i="x" data-s="18" aria-label="Fechar" onclick="fechar()"></button>
   <div class="gate-logo" id="nvLogo" hidden><img src="vb.png" alt="">V-Bucks <span>Monitor</span></div>
   <div id="nvBody"></div>
+</div></div>
+
+<!-- Atualização do app -->
+<div class="mbg" id="mUpd"><div class="mbox">
+  <button class="mclose" data-i="x" data-s="18" aria-label="Fechar" onclick="fechar()"></button>
+  <div class="m-title">Atualização do app</div><div class="m-sub" id="updSub"></div>
+  <div id="mUpdBody"></div>
 </div></div>
 
 <!-- Backup -->
@@ -2107,14 +2118,14 @@ function renderPerfil(){
   var cat=catalogo();pedirCatalogo(false);
   if(!perfilBuilt||!$('pfHero')){
     $('grid')._h=null;
-    $('grid').innerHTML='<div id="pfHero"></div><div id="pfTiles"></div><div id="pfNuvem"></div>'
+    $('grid').innerHTML='<div id="pfHero"></div><div id="pfTiles"></div><div class="sec-t so-app">Atualização do app</div><div id="pfUpd" class="so-app"></div><div id="pfNuvem"></div>'
       +'<div class="sec-t so-app">Conta Epic (Raika)</div>'
       +'<div class="nrow so-app" onclick="rkToggleKey()"><div class="nico"><i data-i="key" data-s="20"></i></div><div class="ntxt"><div class="nt">Chave do Raika</div><div class="ns" id="rkKeySub">Não configurada</div></div><span class="lb-go" id="rkKeyChev"><i data-i="chevron-down" data-s="18"></i></span></div>'
       +'<div class="keybox so-app" id="rkKeyBox" hidden style="margin-top:8px"><input id="rkKey" type="password" autocomplete="off" placeholder="Cole a chave aqui"><button class="ib" data-i="check" data-s="20" aria-label="Salvar chave" title="Salvar chave" onclick="rkSalvarChave()"></button><button class="ib dng" id="rkKeyDel" data-i="trash" data-s="18" aria-label="Remover chave" title="Remover chave" onclick="rkRemoverChave()"></button></div>'
       +'<div class="rk-status" id="rkStatus" hidden></div>'
       +'<button class="tb pri so-app" style="width:100%;margin-top:10px" onclick="rkAtualizar()"><i data-i="refresh" data-s="18"></i>Atualizar minha conta Epic</button>'
       +'<div class="ns so-app" id="rkDiag" style="margin:8px 2px 0"></div>'
-      +'<div id="pfLoja"></div><div id="pfImgs"></div><div id="pfConta"></div><div id="pfDes"></div><div class="sec-t so-app">Aplicativo</div><div id="pfUpd" class="so-app"></div>';
+      +'<div id="pfLoja"></div><div id="pfImgs"></div><div id="pfConta"></div><div id="pfDes"></div>';
     iniciaIcones($('grid'));perfilBuilt=true;
   }
   /* cabeçalho */
@@ -2248,13 +2259,15 @@ function updVigia(){
   clearInterval(updTimer);
   updTimer=setInterval(function(){
     var e=updEstado();
+    if(e.fase==='pronto'&&updAuto){updAuto=false;try{A.atualizacaoInstalar()}catch(x){}}
     if(e.fase!==updFase){updFase=e.fase;renderTudoUpd()}
     else if(e.fase==='baixando')renderTudoUpd();
     if(['verificando','baixando'].indexOf(e.fase)<0){clearInterval(updTimer);updTimer=null}
   },700);
 }
 function renderTudoUpd(){
-  if(view==='perfil')renderUpd();else if(view==='contas')renderContas();
+  renderUpd();
+  if(view==='contas')renderContas();
 }
 function updVerificar(){
   if(!A||!A.atualizacaoVerificar){toast('Disponível no app instalado');return}
@@ -2262,12 +2275,24 @@ function updVerificar(){
 }
 function updAcao(){
   var e=updEstado();
-  if(e.fase==='disponivel'||e.fase==='erro'&&e.nova&&e.baixado===undefined){A.atualizacaoBaixar();updVigia();renderUpd();return}
+  if(e.fase==='disponivel'||e.fase==='erro'&&e.nova&&e.baixado===undefined){updAuto=true;A.atualizacaoBaixar();updVigia();renderUpd();return}
   if(e.fase==='pronto'||e.fase==='permissao'||e.fase==='instalando'){A.atualizacaoInstalar();setTimeout(renderUpd,600);return}
   if(e.fase!=='verificando'&&e.fase!=='baixando')updVerificar();
 }
+var updAuto=false;
+/** Abre a janela de atualização e já procura uma versão nova. */
+function updManual(){
+  if(!A||!A.atualizacaoVerificar){toast('Disponível no app instalado');return}
+  var e=updEstado();
+  abrir('mUpd');
+  if(e.fase==='disponivel'||e.fase==='baixando'||e.fase==='pronto'||e.fase==='permissao'||e.fase==='instalando'){renderUpd();return}
+  updVerificar();
+}
 function renderUpd(){
-  var el=$('pfUpd');if(!el)return;
+  var v0=A&&A.versaoApp?A.versaoApp():'';
+  if($('btnUpd'))$('btnUpd').innerHTML=I('refresh',18)+'Procurar atualização'+(v0?' · versão '+esc(v0):'');
+  if($('updSub'))$('updSub').textContent=v0?'Versão instalada: '+v0+'. Ao achar uma nova, o app baixa e abre o instalador do Android.':'';
+  var el=$('pfUpd'),el2=$('mUpdBody');if(!el&&!el2)return;
   var e=updEstado(),v=A&&A.versaoApp?A.versaoApp():'—',h='',f=e.fase;
   var linha=function(ico,t,s,acao,cls){return '<div class="nrow'+(cls?' '+cls:'')+'"'+(acao?' onclick="'+acao+'"':'')+'><div class="nico">'+I(ico,20)+'</div><div class="ntxt"><div class="nt">'+t+'</div><div class="ns">'+s+'</div></div>'+(acao?'<span class="lb-go">'+I('chevron',18)+'</span>':'')+'</div>'};
   if(f==='disponivel'||f==='baixando'||f==='pronto'||f==='permissao'||f==='instalando'||(f==='erro'&&e.nova&&e.nova!==v)){
@@ -2284,12 +2309,13 @@ function renderUpd(){
     var sub=f==='verificando'?'Procurando atualização...':f==='atualizado'?esc(e.msg||'Você está na versão mais recente.'):f==='erro'?esc(e.msg||'Não foi possível verificar.'):'Toque para procurar uma nova versão';
     h+=linha('refresh','Verificar atualizações','Versão '+esc(v)+' · '+sub,f==='verificando'?'':'updVerificar()');
   }
-  setHtml(el,h);
+  if(el)setHtml(el,h);
+  if(el2){if(setHtml(el2,h))iniciaIcones(el2)}
 }
 function bannerUpd(){
   var e=updEstado();
   if(updFechado||!(e.fase==='disponivel'||e.fase==='baixando'||e.fase==='pronto'))return '';
-  return '<div class="lbanner upd" onclick="irTab(\'perfil\')"><div><div class="lb-t">Nova versão '+esc(e.nova||'')+' disponível</div><div class="lb-s">Toque para ver as novidades e atualizar</div></div><span class="lb-go">'+I('chevron')+'</span></div>';
+  return '<div class="lbanner upd" onclick="updManual()"><div><div class="lb-t">Nova versão '+esc(e.nova||'')+' disponível</div><div class="lb-s">Toque para atualizar agora</div></div><span class="lb-go">'+I('chevron')+'</span></div>';
 }
 
 /* ---------- nuvem: login e sincronização (Supabase) ---------- */
@@ -2353,16 +2379,18 @@ function renderNuvem(){
     var r=nvRotulo();
     b.innerHTML='<div class="m-title">Conta na nuvem</div><div class="m-sub">Seus dados ficam iguais no app e no site.</div>'
       +'<div class="tiles"><div><b style="font-size:15px;word-break:break-all">'+esc(e.email)+'</b><span>Conectado</span></div><div><b style="font-size:15px">'+esc(r.t)+'</b><span>Situação</span></div></div>'+msg
-      +'<div class="tb-row"><button class="tb pri" onclick="nuvemSincronizar()">'+I('refresh',18)+'Sincronizar agora</button><button class="tb dng" onclick="nuvemSair()">'+I('x',18)+'Sair desta conta</button></div>'
+      +(nvModo==='trocar'
+        ?'<div class="field"><label>Senha atual</label><input id="nvAtual" type="password" autocomplete="current-password"></div><div class="field"><label>Nova senha</label><input id="nvNova" type="password" autocomplete="new-password" placeholder="pelo menos 6 caracteres"></div><div class="tb-row"><button class="tb pri" onclick="nuvemTrocar()">Salvar nova senha</button><button class="tb" onclick="nvModo=\'entrar\';nvMsg=null;renderNuvem()">Cancelar</button></div>'
+        :'<div class="tb-row"><button class="tb pri" onclick="nuvemSincronizar()">'+I('refresh',18)+'Sincronizar agora</button><button class="tb" onclick="nvModo=\'trocar\';nvMsg=null;renderNuvem()">'+I('key',18)+'Trocar a senha</button><button class="tb dng" onclick="nuvemSair()">'+I('x',18)+'Sair desta conta</button></div>')
       +'<div class="cf-nota">Contas, logins, objetivos, coleção e perfil são sincronizados. As senhas do cofre ficam só neste aparelho.</div>';
     return;
   }
   var criar=nvModo==='criar';
-  b.innerHTML='<div class="m-title">'+(criar?'Criar conta':'Entrar')+'</div><div class="m-sub">'+(criar?'Use seu e-mail e uma senha de pelo menos 6 caracteres.':'Entre para ver seus dados em qualquer aparelho.')+'</div>'+msg
-    +'<div class="field"><label>E-mail</label><input id="nvEmail" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" onkeydown="if(event.key===\'Enter\')$(\'nvSenha\').focus()"></div>'
+  b.innerHTML='<div class="m-title">'+(criar?'Criar conta':'Entrar')+'</div><div class="m-sub">'+(criar?'Escolha um usuário (ou use seu e-mail) e uma senha de pelo menos 6 caracteres. Não enviamos e-mail de confirmação.':'Entre para ver seus dados em qualquer aparelho.')+'</div>'+msg
+    +'<div class="field"><label>Usuário ou e-mail</label><input id="nvEmail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="seu usuário ou e-mail" onkeydown="if(event.key===\'Enter\')$(\'nvSenha\').focus()"></div>'
     +'<div class="field"><label>Senha</label><input id="nvSenha" type="password" autocomplete="'+(criar?'new-password':'current-password')+'" placeholder="Sua senha" onkeydown="if(event.key===\'Enter\')nuvemEnviar()"></div>'
     +'<div class="tb-row" style="margin-top:6px"><button class="tb pri" id="nvOk" onclick="nuvemEnviar()">'+(criar?'Criar conta':'Entrar')+'</button></div>'
-    +'<div class="nv-links"><button onclick="nvModo=\''+(criar?'entrar':'criar')+'\';nvMsg=null;renderNuvem()">'+(criar?'Já tenho conta':'Criar conta')+'</button>'+(criar?'':'<button onclick="nuvemRecuperar()">Esqueci a senha</button>')+'</div>'
+    +'<div class="nv-links"><button onclick="nvModo=\''+(criar?'entrar':'criar')+'\';nvMsg=null;renderNuvem()">'+(criar?'Já tenho conta':'Criar conta')+'</button>'+(criar?'':'<button onclick="nuvemEsqueci()">Esqueci a senha</button>')+'</div>'
     +(gate?'':'<div class="cf-nota">Os dados já salvos neste aparelho serão enviados para a conta.</div>');
 }
 function nuvemEnviar(){
@@ -2377,9 +2405,18 @@ function nuvemEnviar(){
     if($('nvEmail'))$('nvEmail').value=em;
   });
 }
-function nuvemRecuperar(){
+function nuvemEsqueci(){
   var em=$('nvEmail').value;
-  Nuvem.recuperar(em).then(function(r){nvMsg={t:r.msg,ok:r.ok};renderNuvem();$('nvEmail').value=em});
+  nvMsg={t:'Como não há e-mail, a senha é redefinida pelo painel do Supabase: em SQL Editor, rode  select public.vbm_admin_redefinir(\'seu_usuario\', \'nova senha\');  (veja supabase/LEIA-ME.md).',ok:false};
+  renderNuvem();$('nvEmail').value=em;
+}
+function nuvemTrocar(){
+  var a=$('nvAtual').value,n=$('nvNova').value;
+  Nuvem.trocarSenha(a,n).then(function(r){
+    if(r.ok){nvModo='entrar';nvMsg={t:'Senha alterada. Os outros aparelhos vão pedir a nova senha.',ok:true}}
+    else nvMsg={t:r.msg,ok:false,trocar:true};
+    renderNuvem();
+  });
 }
 function nuvemSincronizar(){
   Nuvem.sincronizar().then(function(r){nvMsg=r.ok?{t:'Tudo sincronizado.',ok:true}:{t:r.msg,ok:false};if($('mNuvem').classList.contains('on'))renderNuvem();if(view==='perfil')renderNuvemCard()});
@@ -2411,6 +2448,7 @@ function nvAtualizaRotulos(){
 if(window.__WEB__)document.body.classList.add('web');
 iniciaIcones();
 carregar();
+renderUpd();
 Nuvem.configurar(adaptadorNuvem);
 Nuvem.ao(nvAtualizaRotulos);
 guardaDoSite();
