@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>V-Bucks Monitor</title>
+<link rel="icon" type="image/png" href="https://www.nicepng.com/png/full/194-1940355_fortnite-v-bucks-service-v-bucks.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+
+<style>
+:root {
+  --bg:       #f0f5fc;
+  --surf:     #ffffff;
+  --surf2:    #e3ecf8;
+  --border:   #c8d7ee;
+  --fg:       #0b1422;
+  --muted:    #536480;
+  --ac:       #1677e8;
+  --ac-dim:   rgba(22,119,232,.10);
+  --gold:     #b8820e;
+  --ok:       #15803d;
+  --ok-dim:   rgba(21,128,61,.11);
+  --no:       #b91c1c;
+  --no-dim:   rgba(185,28,28,.11);
+  --wait:     #5b21b6;
+  --wait-dim: rgba(91,33,182,.10);
+  --r: 12px;
+  --logo-filter: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --logo-filter: brightness(0) invert(1);
+    --bg:       #060e1b;
+    --surf:     #0c1828;
+    --surf2:    #122033;
+    --border:   #182d47;
+    --fg:       #d4e3f7;
+    --muted:    #5a7699;
+    --ac:       #3da0ff;
+    --ac-dim:   rgba(61,160,255,.13);
+    --gold:     #eab308;
+    --ok:       #22c55e;
+    --ok-dim:   rgba(34,197,94,.13);
+    --no:       #f87171;
+    --no-dim:   rgba(248,113,113,.13);
+    --wait:     #a78bfa;
+    --wait-dim: rgba(167,139,250,.13);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --logo-filter: brightness(0) invert(1);
+  --bg:       #060e1b;
+  --surf:     #0c1828;
+  --surf2:    #122033;
+  --border:   #182d47;
+  --fg:       #d4e3f7;
+  --muted:    #5a7699;
+  --ac:       #3da0ff;
+  --ac-dim:   rgba(61,160,255,.13);
+  --gold:     #eab308;
+  --ok:       #22c55e;
+  --ok-dim:   rgba(34,197,94,.13);
+  --no:       #f87171;
+  --no-dim:   rgba(248,113,113,.13);
+  --wait:     #a78bfa;
+  --wait-dim: rgba(167,139,250,.13);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 0;
+  padding-inline: 16px;
+  padding-block: 16px 48px;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+/* ── header ─────────────────────── */
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.hd-logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  flex: 1;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  min-width: 0;
+}
+.hd-logo img { display: block; }
+.hd-vb { filter: var(--logo-filter); }
+.hd-logo span { color: var(--gold); }
+.hd { gap: 6px; }
+.hd-logo { font-size: clamp(15px, 4.8vw, 19px); gap: 5px; }
+.hd-logo img { width: 1.1em; height: 1.1em; }
+.hd .btn { border-radius: 50%; flex-shrink: 0; min-width: 36px !important; width: 36px; min-height: 36px; padding: 0 !important; }
+#btnRefresh, #btnWaTop { border-color: transparent; background: none; }
+.btn-user { overflow: hidden; border-radius: 50%; }
+.btn-user img, .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar {
+  width: 88px; height: 88px; border-radius: 50%; overflow: hidden;
+  background: var(--surf2); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); margin: 0 auto 10px;
+}
+.mtile {
+  width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+  background: var(--ok-dim); color: var(--ok);
+  display: flex; align-items: center; justify-content: center;
+}
+.pf { position: relative; padding: 26px 18px 20px; }
+.pf-x {
+  position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
+  border-radius: 50%; border: none; cursor: pointer;
+  background: var(--surf2); color: var(--muted); font-size: 20px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.pf-head { display: flex; flex-direction: column; align-items: center; margin-bottom: 18px; text-align: center; }
+.pf-ring { position: relative; border-radius: 50%; margin-bottom: 10px; }
+.pf-av { display: block; background: none; border: none; padding: 0; cursor: pointer; border-radius: 50%; }
+.pf-av .avatar { width: 88px; height: 88px; margin: 0; border: none; }
+.pf-cam {
+  position: absolute; right: -2px; bottom: 2px; width: 26px; height: 26px; border-radius: 50%; pointer-events: none;
+  background: var(--ac); color: #fff; border: 2px solid var(--surf);
+  display: flex; align-items: center; justify-content: center;
+}
+.pf-rm {
+  position: absolute; right: -2px; top: 2px; width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+  background: var(--surf); color: var(--no); border: 1px solid var(--border); font-size: 16px; line-height: 1;
+  align-items: center; justify-content: center; padding: 0;
+}
+.pf-name { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: .03em; line-height: 1.1; max-width: 100%; overflow-wrap: anywhere; }
+.pf-handle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+.pf-chip { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--surf2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
+.pf-chip.ok { background: var(--ok-dim); color: var(--ok); border-color: transparent; }
+.pf-chip.ac { background: var(--ac-dim); color: var(--ac); border-color: transparent; }
+.pf-since { font-size: 11px; color: var(--muted); margin-top: 8px; }
+.pf-card { background: var(--surf2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.pf-line { display: flex; align-items: center; gap: 10px; padding: 0 14px; color: var(--muted); position: relative; }
+.pf-line + .pf-line { border-top: 1px solid var(--border); }
+.pf-line svg { flex-shrink: 0; }
+.pf-line input, .pf-line textarea {
+  flex: 1; min-width: 0; padding: 14px 0; background: none; border: none; outline: none;
+  color: var(--fg); font-family: 'DM Sans', sans-serif; font-size: 14px; resize: none;
+}
+.pf-bio { align-items: flex-start; }
+.pf-bio svg { margin-top: 15px; }
+.pf-bio textarea { padding-bottom: 20px; }
+.pf-bio span { position: absolute; right: 12px; bottom: 6px; font-size: 10px; color: var(--muted); }
+.pf-status { min-height: 16px; font-size: 11px; text-align: center; margin: 8px 0 4px; color: var(--muted); }
+.pf-actions { display: flex; justify-content: space-around; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.pf-ic {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px;
+  background: none; border: none; cursor: pointer; color: var(--fg); padding: 4px 0;
+}
+.pf-ic small { font-size: 11px; color: var(--muted); }
+.pf-ic:active { opacity: .6; }
+.pf-danger, .pf-danger small { color: var(--no); }
+.field textarea {
+  width: 100%; padding: 11px 13px; resize: none;
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--fg);
+  font-family: 'DM Sans', sans-serif; font-size: 14px;
+}
+.m-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; font-size: 12px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+.m-meta > span + span::before { content: '·'; margin: 0 6px; }
+.btn-past {
+  width: 100%; margin-top: 12px; min-height: 40px; border-radius: 10px; cursor: pointer;
+  background: var(--surf2); border: 1px solid var(--border); color: var(--muted);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+}
+.pw { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: opacity .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:not(:disabled):active { opacity: .7; }
+.btn-primary { background: var(--ac); color: #fff; }
+.btn-ghost   { background: transparent; border-color: var(--border); color: var(--fg); min-width: 40px; padding: 0 10px; }
+
+/* ── today card ─────────────────── */
+.today {
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  padding: 20px;
+  margin-bottom: 16px;
+  background: var(--surf);
+}
+.today.ok   { background: var(--ok-dim);   border-color: var(--ok); }
+.today.no   { background: var(--no-dim);   border-color: var(--no); }
+.today.wait { background: var(--wait-dim); border-color: var(--wait); }
+
+.today-eye {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 4px;
+}
+.today-main {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(24px, 7vw, 34px);
+  font-weight: 700; line-height: 1.1;
+  text-wrap: balance;
+  margin-bottom: 3px;
+}
+.today.ok   .today-main { color: var(--ok); }
+.today.no   .today-main { color: var(--no); }
+.today.wait .today-main { color: var(--wait); }
+.today-sub { font-size: 12px; color: var(--muted); }
+
+/* ── section heading ─────────────── */
+.sh {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 10px;
+  margin-top: 20px;
+}
+
+/* ── V-Bucks coin icon ───────────── */
+.vb-coin { flex-shrink: 0; display: inline-block; }
+.today-vb { vertical-align: middle; margin-right: 6px; }
+
+/* ── view toggle ─────────────────── */
+.view-tabs {
+  display: flex; gap: 0;
+  background: var(--surf2); border-radius: 8px;
+  padding: 3px; margin-bottom: 10px;
+}
+.vt {
+  flex: 1; padding: 6px 0;
+  text-align: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--muted); border-radius: 6px;
+  cursor: pointer; border: none; background: transparent;
+  transition: background .15s, color .15s;
+}
+.vt.active { background: var(--surf); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* ── week view ───────────────────── */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px; margin-bottom: 6px;
+}
+.wdc {
+  border-radius: 10px;
+  background: var(--surf); border: 1px solid var(--border);
+  padding: 8px 3px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.wdc.ok     { background: var(--ok);     border-color: var(--ok); }
+.wdc.no     { background: var(--no-dim); border-color: var(--no); }
+.wdc.wait   { background: var(--surf2); }
+.wdc.td     { outline: 2px solid var(--ac); outline-offset: 2px; }
+.wdc-dow {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted);
+}
+.wdc.ok .wdc-dow { color: rgba(0,0,0,.6); }
+.wdc-day { font-size: 17px; font-weight: 700; line-height: 1; color: var(--fg); }
+.wdc.ok .wdc-day { color: #000; }
+.wdc.no .wdc-day { color: var(--no); }
+.wdc-icon { width: 22px; height: 22px; object-fit: contain; }
+.wdc-qty  {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 800;
+  color: #000; background: rgba(0,0,0,.15); border-radius: 4px;
+  padding: 1px 4px; line-height: 1.3;
+}
+.wdc-dash { font-size: 16px; color: var(--no); line-height: 1; }
+.wdc-q    { font-size: 12px; color: var(--muted); }
+@media (max-width: 380px) { .hd-label { display: none; } }
+
+/* ── missions accordion ──────────── */
+.mission-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.mission-day {
+  background: var(--surf);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.mission-day.ok  { border-color: var(--ok); }
+.mission-day.no  { border-color: var(--no); }
+.mission-sum {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 12px 14px;
+  cursor: pointer; list-style: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.mission-sum::-webkit-details-marker { display: none; }
+.mission-sum::after {
+  content: '▾';
+  font-size: 12px; color: var(--muted); flex-shrink: 0;
+  transition: transform .2s;
+}
+.mission-day[open] .mission-sum::after { transform: rotate(-180deg); }
+.mission-dow { font-size: 13px; font-weight: 600; flex: 1; min-width: 0; }
+.mission-badge {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 20px; flex-shrink: 0;
+}
+.mission-badge.ok  { background: var(--ok-dim); color: var(--ok); }
+.mission-badge.no  { background: var(--no-dim); color: var(--no); }
+.mission-badge.wait { background: var(--wait-dim); color: var(--wait); }
+.mission-body {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--border);
+}
+.mission-detail { display: flex; align-items: center; gap: 8px; padding-top: 10px; }
+.mission-detail img { flex-shrink: 0; }
+.mission-qty { font-size: 18px; font-weight: 700; color: var(--ok); line-height: 1; }
+.mission-time { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+/* ── runs ────────────────────────── */
+.run-list { display: flex; flex-direction: column; gap: 8px; }
+
+.run-card {
+  background: var(--surf);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .12s;
+}
+.run-card:active { background: var(--surf2); }
+
+.run-icon {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.run-icon.ok   { background: var(--ok-dim);   color: var(--ok); }
+.run-icon.no   { background: var(--no-dim);    color: var(--no); }
+.run-icon.run  { background: var(--ac-dim);    color: var(--ac); }
+.run-icon.skip { background: var(--surf2);     color: var(--muted); }
+
+.run-info { min-width: 0; }
+.run-title {
+  font-size: 13px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.run-meta { font-size: 11px; color: var(--muted); }
+
+.run-badge {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 20px;
+  white-space: nowrap; flex-shrink: 0;
+}
+.run-badge.ok   { background: var(--ok-dim);  color: var(--ok); }
+.run-badge.no   { background: var(--no-dim);  color: var(--no); }
+.run-badge.run  { background: var(--ac-dim);  color: var(--ac); }
+.run-badge.skip { background: var(--surf2);   color: var(--muted); }
+
+/* ── feedback ────────────────────── */
+.fmsg {
+  font-size: 13px; padding: 10px 13px;
+  border-radius: 8px; margin-bottom: 14px; display: none;
+}
+.fmsg.show { display: block; }
+.fmsg.ok-m  { background: var(--ok-dim); color: var(--ok); }
+.fmsg.err-m { background: var(--no-dim); color: var(--no); }
+
+/* ── footer ──────────────────────── */
+.ft {
+  font-size: 11px; color: var(--muted);
+  display: flex; align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap; gap: 6px;
+  margin-top: 24px;
+}
+.pulse {
+  display: inline-block;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ok); margin-right: 5px;
+  animation: beat 2.2s ease-in-out infinite;
+}
+@keyframes beat { 0%,100%{opacity:1} 50%{opacity:.2} }
+@keyframes spin  { to { transform: rotate(360deg); } }
+.spinning svg { animation: spin .7s linear infinite; display: block; }
+
+/* ── password toggle ─────────────── */
+.pass-wrap { position: relative; }
+.pass-wrap input { padding-right: 42px; }
+.btn-eye {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 40px;
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); display: flex; align-items: center; justify-content: center;
+  border-radius: 0 8px 8px 0;
+}
+.btn-eye:hover { color: var(--fg); }
+
+/* ── more-runs ───────────────────── */
+.btn-more {
+  width: 100%; margin-top: 6px; min-height: 36px;
+  font-size: 12px; color: var(--muted);
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: 8px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-weight: 500;
+  transition: background .12s;
+}
+.btn-more:hover { background: var(--border); }
+
+/* ── legend ──────────────────────── */
+.legend {
+  display: flex; gap: 12px; flex-wrap: wrap;
+  font-size: 11px; color: var(--muted);
+  margin-bottom: 4px;
+}
+.li { display: flex; align-items: center; gap: 5px; }
+.ld { width: 9px; height: 9px; border-radius: 2px; border: 1px solid var(--border); }
+.ld.no  { background: var(--no-dim); border-color: var(--no); }
+
+/* ── modal backdrop ──────────────── */
+.mbg {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.65);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: flex-end;
+  padding: 0; z-index: 200;
+}
+.mbox {
+  background: var(--surf);
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  padding: 24px 20px 32px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.m-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 17px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.m-sub { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+.field { margin-bottom: 16px; }
+.field label {
+  display: block; font-size: 10px; font-weight: 600;
+  letter-spacing: .10em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 5px;
+}
+.field input {
+  width: 100%; padding: 11px 13px;
+  background: var(--surf2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--fg);
+  font-family: 'DM Sans', sans-serif; font-size: 14px;
+  min-height: 44px;
+}
+.field input:focus { outline: 2px solid var(--ac); border-color: transparent; }
+.fhint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.m-actions { display: flex; gap: 8px; }
+.m-actions .btn { flex: 1; min-height: 46px; font-size: 14px; }
+
+/* ── login tabs ───────────────────── */
+.login-tabs {
+  display: flex; gap: 0;
+  background: var(--surf2); border-radius: 8px;
+  padding: 3px; margin-bottom: 20px;
+}
+.login-tab {
+  flex: 1; padding: 7px 0;
+  text-align: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--muted); border-radius: 6px;
+  cursor: pointer; border: none; background: transparent;
+  transition: background .15s, color .15s;
+}
+.login-tab.active { background: var(--surf); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* ── login hero ───────────────────── */
+#loginScreen { background: radial-gradient(120% 80% at 50% 0%, rgba(61,160,255,.22), transparent 60%), var(--bg); backdrop-filter: none; }
+#loginScreen .mbox { max-width: 420px; margin: 0 auto; box-shadow: 0 20px 60px rgba(0,0,0,.35); padding: 28px 22px 26px; }
+.ls-hero { text-align: center; margin-bottom: 22px; }
+.ls-badge { width: 96px; height: 96px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; }
+.ls-badge img { width: 96px; height: 96px; }
+.ls-title {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 30px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; line-height: 1; white-space: nowrap;
+}
+.ls-title span { color: var(--gold); }
+.ls-sub { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+#loginScreen .field input { min-height: 48px; }
+#loginScreen .field input:focus { box-shadow: 0 0 0 3px var(--ac-dim); }
+.shake { animation: shake .35s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+.pw-bar { height: 4px; border-radius: 4px; background: var(--surf2); margin-top: 10px; overflow: hidden; }
+.pw-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--no); transition: width .2s, background .2s; }
+.pw-rules { list-style: none; margin: 8px 0 0; padding: 0; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.pw-rules li::before { content: '○'; display: inline-block; width: 16px; }
+.pw-rules li.ok { color: var(--ok); }
+.pw-rules li.ok::before { content: '✓'; }
+
+.wa { padding-top: 22px; }
+.wa-head { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin-bottom: 16px; }
+.wa-title { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; line-height: 1; }
+.wa-steps { background: var(--surf2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+.wa-copy {
+  display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 99px; cursor: pointer;
+  background: var(--ac-dim); color: var(--ac); border: none; font-size: 11px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+}
+.wa-copy.done { background: var(--ok-dim); color: var(--ok); }
+.wa-status {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px;
+  background: var(--ok-dim); border-radius: 14px;
+}
+.wa-status[hidden] { display: none; }
+.wa-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex-shrink: 0; box-shadow: 0 0 0 4px var(--ok-dim); }
+.wa-status-t { font-size: 13px; font-weight: 600; color: var(--ok); }
+.wa-status-s { font-size: 12px; color: var(--muted); margin-top: 1px; overflow-wrap: anywhere; }
+.wa-eye { background: none; border: none; color: var(--muted); cursor: pointer; padding: 6px; display: flex; }
+.run-banner {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px;
+  border-radius: 12px; background: var(--ac-dim); border: 1px solid var(--ac);
+}
+.run-banner[hidden] { display: none; }
+.run-banner-t { font-size: 13px; font-weight: 600; color: var(--ac); }
+.run-banner-s { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.run-spin {
+  width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%;
+  border: 2.5px solid var(--ac-dim); border-top-color: var(--ac); animation: spin .8s linear infinite;
+}
+.wa-extra { display: flex; gap: 8px; margin-top: 10px; }
+.wa-extra[hidden] { display: none; }
+.wa-act {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  background: var(--surf2); border: 1px solid var(--border); border-radius: 12px; cursor: pointer;
+  color: var(--fg); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+}
+.wa-act:disabled { opacity: .5; }
+.wa-act-danger { color: var(--no); }
+.wa-act-danger.confirm { background: var(--no); border-color: var(--no); color: #fff; }
+.wa-remove { width: 100%; margin-top: 8px; background: none; border: none; color: var(--no); font-size: 12px; cursor: pointer; padding: 10px 0; }
+#btnTrigger { border-radius: 8px; }
+#btnTrigger svg { display: block; }
+
+/* ── WhatsApp setup steps ────────── */
+.wz-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--surf2); border-radius: 8px;
+  cursor: pointer; border: none; width: 100%; color: var(--fg);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  margin-bottom: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.wz-toggle-label { display: flex; align-items: center; gap: 8px; }
+.wz-pill {
+  font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 20px;
+  background: var(--surf2); color: var(--muted); border: 1px solid var(--border);
+}
+.wz-pill.on { background: var(--ok-dim); color: var(--ok); border-color: var(--ok); }
+.wz-steps {
+  background: var(--surf2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+  display: none;
+}
+.wz-steps.open { display: block; }
+.wz-step {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-bottom: 12px;
+}
+.wz-step:last-of-type { margin-bottom: 0; }
+.wz-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--ac); color: #fff;
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.wz-step p { font-size: 12px; color: var(--fg); margin: 0; line-height: 1.5; }
+.wz-step code {
+  display: inline-block; background: var(--surf); border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 6px; font-size: 11px; color: var(--ac);
+  word-break: break-all;
+}
+
+/* skeleton */
+.sk { border-radius: 6px; background: var(--surf2); animation: sk 1.4s ease-in-out infinite; }
+@keyframes sk { 0%,100%{opacity:1} 50%{opacity:.3} }
+</style>
+
+<!-- Tela de login/cadastro -->
+<div class="mbg" id="loginScreen" style="align-items:center">
+  <div class="mbox" style="border-radius:16px">
+    <div class="ls-hero">
+      <div class="ls-badge"><img id="ls-vb-icon" class="hd-vb" alt="V-Bucks" width="96" height="96" style="object-fit:contain"></div>
+      <div class="ls-title">V-Bucks <span>Monitor</span></div>
+      <div class="ls-sub" id="lsSub">Alertas diários de V-Bucks do Salve o Mundo</div>
+    </div>
+
+    <!-- Tabs entrar/criar -->
+    <div class="login-tabs">
+      <button type="button" class="login-tab active" id="tabEntrar">Entrar</button>
+      <button type="button" class="login-tab" id="tabCriar">Criar conta</button>
+    </div>
+
+    <!-- Formulário de login -->
+    <div id="formLogin">
+      <div class="field">
+        <label for="loginUser">Usuário</label>
+        <input type="text" id="loginUser" placeholder="usuario" autocomplete="username" autocapitalize="none">
+      </div>
+      <div class="field">
+        <label for="loginPass">Senha</label>
+        <div class="pass-wrap">
+          <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+          <button type="button" class="btn-eye" id="btnShowPass" title="Mostrar senha">
+            <svg id="eyeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="loginErr" style="font-size:12px;color:var(--no);margin-bottom:12px;display:none">Usuário ou senha incorretos.</div>
+      <button type="button" class="btn btn-primary" id="btnLogin" style="width:100%;min-height:46px;font-size:15px">Entrar</button>
+    </div>
+
+    <!-- Formulário de cadastro -->
+    <div id="formCadastro" hidden>
+      <div class="field">
+        <label for="regUser">Usuário</label>
+        <input type="text" id="regUser" placeholder="seu_usuario" autocomplete="username" autocapitalize="none" maxlength="20">
+        <div class="fhint">3 a 20 caracteres: letras, números, _ ou .</div>
+      </div>
+      <div class="field">
+        <label for="regPass">Senha</label>
+        <div class="pass-wrap">
+          <input type="password" id="regPass" placeholder="Crie uma senha" autocomplete="new-password">
+          <button type="button" class="btn-eye" id="btnShowRegPass" title="Mostrar senha">
+            <svg id="eyeIconReg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="pw-bar"><i id="pwBar"></i></div>
+        <ul class="pw-rules" id="pwRules">
+          <li data-r="len">Mínimo de 8 caracteres</li>
+          <li data-r="let">Pelo menos uma letra</li>
+          <li data-r="num">Pelo menos um número</li>
+        </ul>
+      </div>
+      <div class="field">
+        <label for="regPass2">Confirmar senha</label>
+        <input type="password" id="regPass2" placeholder="Repita a senha" autocomplete="new-password">
+      </div>
+
+      <!-- WhatsApp opcional -->
+      <button type="button" class="wz-toggle" id="btnWzToggle">
+        <span class="wz-toggle-label">
+          <img id="wz-toggle-wa-icon" alt="WhatsApp" width="16" height="16" style="object-fit:contain">
+          Receber alertas no WhatsApp
+        </span>
+        <span class="wz-pill" id="wzPill">Opcional</span>
+      </button>
+
+      <div class="wz-steps" id="wzSteps">
+        <div class="wz-step">
+          <div class="wz-num">1</div>
+          <p>Salve o número <code>+34 644 05 92 17</code> nos seus contatos (ex: "CallMeBot").</p>
+        </div>
+        <div class="wz-step">
+          <div class="wz-num">2</div>
+          <p>Envie a mensagem exata para esse número no WhatsApp:<br><code>I allow callmebot to send me messages</code></p>
+        </div>
+        <div class="wz-step">
+          <div class="wz-num">3</div>
+          <p>Você receberá sua API key. Exemplo: <code>1234567</code></p>
+        </div>
+        <div class="field" style="margin-top:12px;margin-bottom:12px">
+          <label for="regPhone">Seu número de WhatsApp</label>
+          <input type="tel" id="regPhone" placeholder="(11) 99999-9999" autocomplete="tel">
+          <div class="fhint" id="regPhoneHint">Pode digitar com DDD, +, espaços ou traços. Ajustamos para você.</div>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="regApiKey">API key recebida</label>
+          <input type="text" id="regApiKey" placeholder="1234567" inputmode="numeric">
+        </div>
+      </div>
+
+      <div id="regErr" style="font-size:12px;color:var(--no);margin-bottom:12px;display:none">Erro ao criar conta.</div>
+      <button type="button" class="btn btn-primary" id="btnRegister" style="width:100%;min-height:46px;font-size:15px">Criar conta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal WhatsApp -->
+<div class="mbg" id="waSheet" hidden>
+  <div class="mbox pf wa">
+    <button type="button" class="pf-x" id="btnWaCancel" aria-label="Fechar">&times;</button>
+    <div class="wa-head">
+      <img id="wa-modal-icon" alt="WhatsApp" width="52" height="52" style="object-fit:contain">
+      <div class="wa-title" id="waTitle">WhatsApp</div>
+      <div class="m-sub" id="waSubtitle" style="margin:0">Configure para receber alertas diários.</div>
+    </div>
+
+    <div class="wa-status" id="waStatus" hidden>
+      <span class="wa-dot"></span>
+      <div style="min-width:0">
+        <div class="wa-status-t">Alertas ativos</div>
+        <div class="wa-status-s" id="waStatusNum"></div>
+      </div>
+    </div>
+
+    <div id="waSetupSteps" style="display:none">
+      <div class="wa-steps">
+        <div class="wz-step">
+          <div class="wz-num">1</div>
+          <p>Salve o número <code>+34 644 05 92 17</code> nos contatos (ex: "CallMeBot").
+            <button type="button" class="wa-copy" data-copy="+34644059217">Copiar número</button></p>
+        </div>
+        <div class="wz-step">
+          <div class="wz-num">2</div>
+          <p>Envie para esse número: <code>I allow callmebot to send me messages</code>
+            <button type="button" class="wa-copy" data-copy="I allow callmebot to send me messages">Copiar mensagem</button></p>
+        </div>
+        <div class="wz-step">
+          <div class="wz-num">3</div>
+          <p>Você receberá sua API key. Preencha abaixo.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pf-card">
+      <label class="pf-line">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+        <input type="tel" id="waPhone" placeholder="(11) 99999-9999" autocomplete="tel" aria-label="Número de WhatsApp">
+      </label>
+      <label class="pf-line">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.9 12.1L20 3"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/></svg>
+        <input type="password" id="waApiKey" placeholder="API key do CallMeBot" inputmode="numeric" autocomplete="off" aria-label="API key do CallMeBot">
+        <button type="button" class="wa-eye" id="btnWaEye" aria-label="Mostrar API key">
+          <svg id="waEyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </label>
+    </div>
+    <div class="fhint" id="waPhoneHint" style="margin:8px 2px 0">Pode digitar com DDD, +, espaços ou traços. Ajustamos para você.</div>
+
+    <div id="waErr" style="font-size:12px;color:var(--no);margin-top:10px;display:none"></div>
+    <button type="button" class="btn btn-primary" id="btnWaSave" style="width:100%;min-height:48px;font-size:15px;margin-top:16px">Salvar</button>
+
+    <div class="wa-extra" id="waExtra" hidden>
+      <button type="button" class="wa-act" id="btnWaTest">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Enviar teste
+      </button>
+      <button type="button" class="wa-act wa-act-danger" id="btnWaRemove">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        <span id="waRemoveLbl">Remover</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de perfil -->
+<div class="mbg" id="profileSheet" hidden>
+  <div class="mbox pf">
+    <button type="button" id="btnProfClose" aria-label="Fechar" class="pf-x">&times;</button>
+    <div class="pf-head">
+      <div class="pf-ring">
+        <button type="button" class="pf-av" id="btnAvatarPick" aria-label="Alterar foto">
+          <span class="avatar" id="profAvatar"></span>
+        </button>
+        <span class="pf-cam"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+        <button type="button" class="pf-rm" id="btnAvatarRemove" title="Remover foto" aria-label="Remover foto" style="display:none">&times;</button>
+      </div>
+      <div class="pf-name" id="profName"></div>
+      <div class="pf-handle" id="profSub"></div>
+      <div class="pf-chips" id="profChips"></div>
+      <div class="pf-since" id="profSince"></div>
+    </div>
+    <input type="file" id="avatarFile" accept="image/*" hidden>
+
+    <div class="pf-card">
+      <label class="pf-line">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <input type="text" id="profDisplay" maxlength="40" placeholder="Nome de exibição" aria-label="Nome de exibição">
+      </label>
+      <label class="pf-line pf-bio">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <textarea id="profBio" maxlength="160" rows="2" placeholder="Sobre mim" aria-label="Sobre mim"></textarea>
+        <span id="bioCount">0/160</span>
+      </label>
+    </div>
+    <div id="profMsg" class="pf-status"></div>
+
+    <div class="pf-actions">
+      <button type="button" class="pf-ic" id="btnIcons" title="Ícones das missões" aria-label="Ícones das missões">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><small>Missões</small>
+      </button>
+      <button type="button" class="pf-ic" id="btnWa" title="WhatsApp" aria-label="WhatsApp">
+        <img id="hd-wa-icon" alt="" width="28" height="28" style="object-fit:contain"><small>WhatsApp</small>
+      </button>
+      <button type="button" class="pf-ic pf-danger" id="btnCfg" title="Sair da conta" aria-label="Sair da conta">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><small>Sair</small>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de ícones das missões -->
+<div class="mbg" id="iconsSheet" hidden>
+  <div class="mbox" style="position:relative">
+    <button type="button" id="btnIconsClose" aria-label="Fechar" style="position:absolute;top:10px;right:12px;background:none;border:none;color:var(--muted);font-size:26px;line-height:1;cursor:pointer;padding:6px 10px">&times;</button>
+    <div class="m-title">Ícones das missões</div>
+    <div class="m-sub">Escolha uma imagem para cada tipo de missão.</div>
+    <input type="file" id="iconFile" accept="image/*" hidden>
+    <div id="iconsList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="iconsMsg" style="font-size:12px;margin-top:12px;color:var(--no);display:none"></div>
+    <button type="button" class="btn btn-ghost" id="btnIconsReset" style="width:100%;min-height:42px;margin-top:14px">Restaurar todos</button>
+  </div>
+</div>
+
+<!-- Modal de confirmação de logout -->
+<div class="mbg" id="logoutSheet" hidden>
+  <div class="mbox">
+    <div class="m-title">Sair da sessão</div>
+    <div class="m-sub" style="margin-bottom:20px">Você precisará fazer login novamente.</div>
+    <div class="m-actions">
+      <button type="button" class="btn btn-ghost" id="btnLogoutCancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnLogoutConfirm" style="background:var(--no);border-color:var(--no)">Sair</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="hd">
+  <div class="hd-logo">
+    <img id="hd-vb-icon" class="hd-vb" alt="V" width="22" height="22" style="object-fit:contain;flex-shrink:0">
+    V-Bucks <span>Monitor</span>
+  </div>
+  <button type="button" class="btn btn-primary" id="btnTrigger" title="Disparar agora" aria-label="Disparar agora" hidden>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+  </button>
+  <button type="button" class="btn btn-ghost" id="btnRefresh" title="Atualizar" style="min-width:44px;padding:0 12px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+  </button>
+  <button type="button" class="btn btn-ghost" id="btnWaTop" title="WhatsApp">
+    <img id="hd-wa-icon-top" alt="WhatsApp" width="20" height="20" style="object-fit:contain">
+  </button>
+  <button type="button" class="btn btn-ghost btn-user" id="btnUser" title="Perfil"></button>
+</div>
+
+<!-- Execução em andamento -->
+<div class="run-banner" id="runBanner" hidden>
+  <span class="run-spin"></span>
+  <div style="min-width:0">
+    <div class="run-banner-t" id="runBannerT"></div>
+    <div class="run-banner-s" id="runBannerS"></div>
+  </div>
+</div>
+
+<!-- Today -->
+<div class="today" id="todayCard">
+  <div class="today-eye">Hoje</div>
+  <div class="today-main sk" style="height:32px;width:60%;margin-bottom:5px">&nbsp;</div>
+  <div class="today-sub sk" style="height:13px;width:40%">&nbsp;</div>
+</div>
+
+<!-- Feedback -->
+<div class="fmsg" id="fmsg"></div>
+
+<!-- Tabs -->
+<div class="view-tabs" style="margin-top:20px">
+  <button type="button" class="vt active" data-view="missions">Missões</button>
+  <button type="button" class="vt" data-view="week">Disparos</button>
+</div>
+
+<!-- Grid / Content area -->
+<div id="grid"></div>
+
+<!-- Legend (only for Disparos) -->
+<div class="legend" id="legend" style="margin-top:6px">
+  <div class="li"><img id="legend-vb-icon" class="vb-coin" width="11" height="11" alt="V-Bucks">V-Bucks</div>
+  <div class="li"><div class="ld no"></div>Sem V-Bucks</div>
+  <div class="li"><div class="ld"></div>Sem registro</div>
+</div>
+
+<!-- Runs (only for Disparos) -->
+<div id="runsSection">
+  <div class="sh">Últimas execuções</div>
+  <div class="run-list" id="runList">
+    <div class="sk" style="height:56px;border-radius:10px"></div>
+    <div class="sk" style="height:56px;border-radius:10px"></div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="ft">
+  <div style="white-space:nowrap"><span class="pulse"></span>Atualiza a cada 30s</div>
+  <div id="lastUp">—</div>
+</div>
+
+<script>
+const SB_URL  = 'https://otytppcftpqtdpmfxkic.supabase.co';
+const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90eXRwcGNmdHBxdGRwbWZ4a2ljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5ODEyMzAsImV4cCI6MjEwNjU1NzIzMH0.l7WiV2gIGAR02F4mRukKtzse1X3qfXSAp9j9QZFGZ5w';
+const REPO    = 'ejuanoli/Projetos_Python';
+const WF      = 'vbucks_alert.yml';
+const VB_IMG  = 'https://www.nicepng.com/png/full/194-1940355_fortnite-v-bucks-service-v-bucks.png';
+const VB_ICON = 'data:image/png;base64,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';
+const LS_ICON = 'data:image/png;base64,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';
+const WA_ICON = 'data:image/png;base64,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';
+
+// Set icon srcs from embedded data
+(function() {
+  const vbIds = ['legend-vb-icon'];
+  const waIds = ['hd-wa-icon','hd-wa-icon-top','wa-modal-icon','wz-toggle-wa-icon'];
+  document.getElementById('hd-vb-icon').src = VB_ICON;
+  document.getElementById('ls-vb-icon').src = LS_ICON;
+  vbIds.forEach(id => { const el = document.getElementById(id); if (el) el.src = VB_IMG; });
+  waIds.forEach(id => { const el = document.getElementById(id); if (el) el.src = WA_ICON; });
+})();
+
+// ── Sessão ────────────────────────────────────────
+const SESSION_KEY = 'vbm_session';
+function getSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (!s || Date.now() > s.exp) return null;
+    return s;
+  } catch { return null; }
+}
+function setSession(data) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      ...data, exp: Date.now() + 30 * 24 * 60 * 60 * 1000
+    }));
+  } catch {}
+}
+function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch {} }
+function getPat() { return getSession()?.pat || ''; }
+
+// ── Login / Cadastro UI ───────────────────────────
+const loginScreen = document.getElementById('loginScreen');
+
+document.getElementById('tabEntrar').addEventListener('click', () => {
+  document.getElementById('tabEntrar').classList.add('active');
+  document.getElementById('tabCriar').classList.remove('active');
+  document.getElementById('formLogin').hidden = false;
+  document.getElementById('formCadastro').hidden = true;
+});
+document.getElementById('tabCriar').addEventListener('click', () => {
+  document.getElementById('tabCriar').classList.add('active');
+  document.getElementById('tabEntrar').classList.remove('active');
+  document.getElementById('formCadastro').hidden = false;
+  document.getElementById('formLogin').hidden = true;
+});
+
+// WhatsApp toggle
+let wzEnabled = false;
+document.getElementById('btnWzToggle').addEventListener('click', () => {
+  wzEnabled = !wzEnabled;
+  document.getElementById('wzSteps').classList.toggle('open', wzEnabled);
+  document.getElementById('wzPill').textContent = wzEnabled ? 'Ativado' : 'Opcional';
+  document.getElementById('wzPill').classList.toggle('on', wzEnabled);
+});
+
+// Mostrar senha - login
+document.getElementById('btnShowPass').addEventListener('click', () => {
+  const inp = document.getElementById('loginPass');
+  const ico = document.getElementById('eyeIcon');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  ico.innerHTML = show
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+});
+
+// Mostrar senha - cadastro
+document.getElementById('btnShowRegPass').addEventListener('click', () => {
+  const inp = document.getElementById('regPass');
+  const ico = document.getElementById('eyeIconReg');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  ico.innerHTML = show
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+});
+
+async function tryLogin() {
+  const usuario = document.getElementById('loginUser').value.trim();
+  const senha   = document.getElementById('loginPass').value;
+  const btn     = document.getElementById('btnLogin');
+  const err     = document.getElementById('loginErr');
+  if (!usuario || !senha) return;
+  btn.disabled = true; btn.textContent = '⟳';
+  err.style.display = 'none';
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/login_usuario`, {
+      method: 'POST',
+      headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_username: usuario, p_senha: senha })
+    });
+    const data = await r.json();
+    if (data && data.username) {
+      setSession({ username: data.username, tem_whatsapp: !!data.tem_whatsapp, pat: data.pat || null });
+      loginScreen.hidden = true;
+      document.getElementById('btnTrigger').hidden = !data.pat;
+      loadData();
+    } else {
+      err.textContent = 'Usuário ou senha incorretos.';
+      err.style.display = 'block';
+      const box = loginScreen.querySelector('.mbox');
+      box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+      document.getElementById('loginPass').value = '';
+      document.getElementById('loginPass').focus();
+    }
+  } catch(e) {
+    err.textContent = 'Erro de conexão. Tente novamente.';
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
+}
+
+function pwChecks(s) {
+  return { len: s.length >= 8, let: /[A-Za-z]/.test(s), num: /[0-9]/.test(s) };
+}
+function updatePwUI() {
+  const s = document.getElementById('regPass').value;
+  const c = pwChecks(s);
+  document.querySelectorAll('#pwRules li').forEach(li => li.classList.toggle('ok', c[li.dataset.r]));
+  let score = Object.values(c).filter(Boolean).length;
+  if (s.length >= 12 && /[^A-Za-z0-9]/.test(s) && score === 3) score = 4;
+  const bar = document.getElementById('pwBar');
+  bar.style.width = (s ? score * 25 : 0) + '%';
+  bar.style.background = score >= 4 ? 'var(--ok)' : score === 3 ? 'var(--wait)' : 'var(--no)';
+}
+document.getElementById('regPass').addEventListener('input', updatePwUI);
+document.getElementById('btnShowRegPass').addEventListener('click', () => {
+  document.getElementById('regPass2').type = document.getElementById('regPass').type;
+});
+document.getElementById('tabEntrar').addEventListener('click', () => {
+  document.getElementById('lsSub').textContent = 'Alertas diários de V-Bucks do Salve o Mundo';
+});
+document.getElementById('tabCriar').addEventListener('click', () => {
+  document.getElementById('lsSub').textContent = 'Crie sua conta para acompanhar as missões';
+});
+
+async function tryRegister() {
+  const username = document.getElementById('regUser').value.trim();
+  const senha    = document.getElementById('regPass').value;
+  const btn      = document.getElementById('btnRegister');
+  const err      = document.getElementById('regErr');
+  const fail = m => { err.textContent = m; err.style.display = 'block'; };
+  if (!username || !senha) return fail('Preencha usuário e senha.');
+  if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) return fail('Usuário deve ter 3 a 20 caracteres (letras, números, _ ou .).');
+  const pc = pwChecks(senha);
+  if (!pc.len || !pc.let || !pc.num) return fail('A senha deve ter ao menos 8 caracteres, com letras e números.');
+  if (senha !== document.getElementById('regPass2').value) return fail('As senhas não coincidem.');
+  let telefone = null, apikey = null;
+  if (wzEnabled) {
+    telefone = normalizePhone(document.getElementById('regPhone').value);
+    apikey   = document.getElementById('regApiKey').value.trim();
+    if (!telefone || !apikey) { err.textContent = 'Preencha telefone e API key para WhatsApp.'; err.style.display = 'block'; return; }
+    if (!phoneValid(telefone)) { err.textContent = 'Número inválido. Use DDD + número, ex: (11) 99999-9999.'; err.style.display = 'block'; return; }
+  }
+  btn.disabled = true; btn.textContent = '⟳';
+  err.style.display = 'none';
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/registrar_usuario`, {
+      method: 'POST',
+      headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_username: username, p_senha: senha, p_telefone: telefone, p_apikey: apikey })
+    });
+    const data = await r.json();
+    if (data && data.ok) {
+      // auto-login after register
+      document.getElementById('loginUser').value = username;
+      document.getElementById('loginPass').value = senha;
+      await tryLogin();
+    } else {
+      err.textContent = (data && data.erro) || 'Erro ao criar conta.';
+      err.style.display = 'block';
+    }
+  } catch(e) {
+    err.textContent = 'Erro de conexão. Tente novamente.';
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Criar conta';
+  }
+}
+
+document.getElementById('btnLogin').addEventListener('click', tryLogin);
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+document.getElementById('loginUser').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginPass').focus(); });
+document.getElementById('btnRegister').addEventListener('click', tryRegister);
+document.getElementById('regPass').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('regPass2').focus(); });
+document.getElementById('regPass2').addEventListener('keydown', e => { if (e.key === 'Enter') tryRegister(); });
+
+// ── Refresh manual ───────────────────────────────
+document.getElementById('btnRefresh').addEventListener('click', async () => {
+  const btn = document.getElementById('btnRefresh');
+  btn.disabled = true; btn.classList.add('spinning');
+  await loadData();
+  btn.disabled = false; btn.classList.remove('spinning');
+});
+
+// ── Perfil / avatar ───────────────────────────────
+const USER_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+const profileSheet = document.getElementById('profileSheet');
+function avatarKey() { const s = getSession(); return s ? 'vbm_avatar_' + s.username.toLowerCase() : null; }
+function getAvatar() { try { const k = avatarKey(); return k ? localStorage.getItem(k) : null; } catch { return null; } }
+function refreshUserUI() {
+  const av = getAvatar();
+  const inner = av ? `<img src="${av}" alt="">` : USER_SVG;
+  document.getElementById('btnUser').innerHTML = inner;
+  document.getElementById('profAvatar').innerHTML = av ? `<img src="${av}" alt="">` : USER_SVG.replace('width="18" height="18"', 'width="40" height="40"');
+  document.getElementById('btnAvatarRemove').style.display = av ? 'flex' : 'none';
+  const s = getSession();
+  const p = getProfile();
+  document.getElementById('profName').textContent = s ? (p.nome || s.username) : '';
+  document.getElementById('profSub').textContent = s ? '@' + s.username : '';
+  document.getElementById('profChips').innerHTML = s
+    ? `<span class="pf-chip ac">${s.pat ? 'Administrador' : 'Usuário'}</span><span class="pf-chip ${s.tem_whatsapp ? 'ok' : ''}">${s.tem_whatsapp ? (p.telefone ? 'WhatsApp ' + formatPhone(p.telefone) : 'WhatsApp ativo') : 'Sem WhatsApp'}</span>`
+    : '';
+  document.getElementById('profSince').textContent = memberSince(p.criado_em);
+}
+function memberSince(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const date = d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  let ago;
+  if (days < 1) ago = 'hoje';
+  else if (days < 30) ago = 'há ' + days + (days === 1 ? ' dia' : ' dias');
+  else if (days < 365) { const m = Math.floor(days / 30); ago = 'há ' + m + (m === 1 ? ' mês' : ' meses'); }
+  else {
+    const y = Math.floor(days / 365), m = Math.floor((days % 365) / 30);
+    ago = 'há ' + y + (y === 1 ? ' ano' : ' anos') + (m ? ' e ' + m + (m === 1 ? ' mês' : ' meses') : '');
+  }
+  return 'Membro desde ' + date + ' · ' + ago;
+}
+function getProfile() {
+  try { return JSON.parse(localStorage.getItem('vbm_profile_' + (getSession()?.username || '').toLowerCase()) || '{}'); } catch { return {}; }
+}
+function fillProfileForm() {
+  const p = getProfile();
+  document.getElementById('profDisplay').value = p.nome || '';
+  document.getElementById('profBio').value = p.bio || '';
+  document.getElementById('bioCount').textContent = (p.bio || '').length + '/160';
+  document.getElementById('profMsg').textContent = '';
+}
+function openProfile() { refreshUserUI(); fillProfileForm(); profileSheet.hidden = false; }
+function closeProfile() { saveProfile(); profileSheet.hidden = true; }
+document.getElementById('btnUser').addEventListener('click', openProfile);
+document.getElementById('btnProfClose').addEventListener('click', closeProfile);
+profileSheet.addEventListener('click', e => { if (e.target === profileSheet) closeProfile(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !profileSheet.hidden) closeProfile(); });
+document.getElementById('profBio').addEventListener('input', e => {
+  document.getElementById('bioCount').textContent = e.target.value.length + '/160';
+});
+let profTimer = null, profDirty = false;
+async function saveProfile() {
+  clearTimeout(profTimer);
+  if (!profDirty) return;
+  profDirty = false;
+  const s = getSession();
+  if (!s) return;
+  const msg = document.getElementById('profMsg');
+  const nome = document.getElementById('profDisplay').value.trim();
+  const bio = document.getElementById('profBio').value.trim();
+  msg.style.color = 'var(--muted)'; msg.textContent = 'Salvando...';
+  try {
+    const res = await rpcAvatar('atualizar_perfil', { p_username: s.username, p_nome: nome || null, p_bio: bio || null });
+    if (res && res.erro) throw new Error(res.erro);
+    const p = { ...getProfile(), nome, bio };
+    try { localStorage.setItem('vbm_profile_' + s.username.toLowerCase(), JSON.stringify(p)); } catch {}
+    refreshUserUI();
+    msg.style.color = 'var(--ok)'; msg.textContent = 'Salvo ✓';
+  } catch (e) {
+    profDirty = true;
+    msg.style.color = 'var(--no)'; msg.textContent = 'Não foi possível salvar: ' + e.message;
+  }
+}
+['profDisplay', 'profBio'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { profDirty = true; clearTimeout(profTimer); profTimer = setTimeout(saveProfile, 900); });
+  el.addEventListener('blur', saveProfile);
+});
+document.getElementById('btnAvatarPick').addEventListener('click', () => document.getElementById('avatarFile').click());
+async function rpcAvatar(fn, body) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function saveAvatar(dataUrl) {
+  const s = getSession();
+  if (!s) return;
+  try {
+    if (dataUrl) localStorage.setItem(avatarKey(), dataUrl); else localStorage.removeItem(avatarKey());
+  } catch {}
+  refreshUserUI();
+  try {
+    const res = await rpcAvatar('atualizar_avatar', { p_username: s.username, p_avatar: dataUrl });
+    if (res && res.erro) throw new Error(res.erro);
+  } catch (e) {
+    alert('Não foi possível salvar a foto no servidor: ' + e.message);
+  }
+}
+let avatarSynced = false;
+async function syncAvatar() {
+  const s = getSession();
+  if (!s || avatarSynced) return;
+  try {
+    const perfil = await rpcAvatar('obter_perfil', { p_username: s.username });
+    avatarSynced = true;
+    const av = perfil && perfil.avatar;
+    try {
+      if (av) localStorage.setItem(avatarKey(), av); else localStorage.removeItem(avatarKey());
+      localStorage.setItem('vbm_profile_' + s.username.toLowerCase(), JSON.stringify({
+        nome: perfil?.nome || '', bio: perfil?.bio || '', criado_em: perfil?.criado_em || null,
+        telefone: perfil?.telefone || '', apikey: perfil?.whatsapp_apikey || ''
+      }));
+      localStorage.setItem('vbm_icons_' + s.username.toLowerCase(), JSON.stringify(perfil?.icones || {}));
+    } catch {}
+    if (cachedAlertas && cachedAlertas.length) renderGrid(cachedAlertas);
+    refreshUserUI();
+  } catch {}
+}
+document.getElementById('btnAvatarRemove').addEventListener('click', () => saveAvatar(null));
+document.getElementById('avatarFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const img = new Image();
+  const url = URL.createObjectURL(f);
+  img.onload = () => {
+    const size = 160, c = document.createElement('canvas');
+    c.width = c.height = size;
+    const m = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, size, size);
+    URL.revokeObjectURL(url);
+    saveAvatar(c.toDataURL('image/jpeg', 0.85));
+  };
+  img.src = url;
+});
+refreshUserUI();
+
+// ── Ícones das missões ────────────────────────────
+const iconsSheet = document.getElementById('iconsSheet');
+let iconTarget = null;
+function renderIconsList() {
+  const custom = getCustomIcons();
+  document.getElementById('iconsList').innerHTML = Object.keys(MISSION_ICONS).map(k => {
+    const name = k.replace(/\b\p{L}/gu, c => c.toUpperCase());
+    return `<div style="display:flex;align-items:center;gap:10px">
+      <div class="mtile">${missionIcon(k)}</div>
+      <div style="flex:1;min-width:0;font-size:13px">${name}</div>
+      <button type="button" class="btn btn-ghost" data-pick="${k}" style="min-height:32px;font-size:12px;padding:0 10px">Trocar</button>
+      ${custom[k] ? `<button type="button" class="btn btn-ghost" data-reset="${k}" style="min-height:32px;font-size:12px;padding:0 10px">Restaurar</button>` : ''}
+    </div>`;
+  }).join('');
+}
+async function saveIcons(icons) {
+  const s = getSession();
+  if (!s) return;
+  const empty = !Object.keys(icons).length;
+  try { localStorage.setItem('vbm_icons_' + s.username.toLowerCase(), JSON.stringify(icons)); } catch {}
+  renderIconsList();
+  if (cachedAlertas && cachedAlertas.length) renderGrid(cachedAlertas);
+  const msg = document.getElementById('iconsMsg');
+  try {
+    const res = await rpcAvatar('atualizar_icones', { p_username: s.username, p_icones: empty ? null : icons });
+    if (res && res.erro) throw new Error(res.erro);
+    msg.style.display = 'none';
+  } catch (e) {
+    msg.textContent = 'Não foi possível salvar no servidor: ' + e.message;
+    msg.style.display = 'block';
+  }
+}
+function closeIcons() { iconsSheet.hidden = true; }
+document.getElementById('btnIcons').addEventListener('click', () => {
+  profileSheet.hidden = true;
+  document.getElementById('iconsMsg').style.display = 'none';
+  renderIconsList();
+  iconsSheet.hidden = false;
+});
+document.getElementById('btnIconsClose').addEventListener('click', closeIcons);
+iconsSheet.addEventListener('click', e => { if (e.target === iconsSheet) closeIcons(); });
+document.getElementById('iconsList').addEventListener('click', e => {
+  const pick = e.target.closest('[data-pick]');
+  const reset = e.target.closest('[data-reset]');
+  if (pick) { iconTarget = pick.dataset.pick; document.getElementById('iconFile').click(); }
+  if (reset) { const c = getCustomIcons(); delete c[reset.dataset.reset]; saveIcons(c); }
+});
+document.getElementById('btnIconsReset').addEventListener('click', () => saveIcons({}));
+document.getElementById('iconFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f || !iconTarget) return;
+  const key = iconTarget;
+  const img = new Image();
+  const url = URL.createObjectURL(f);
+  img.onload = () => {
+    const size = 96, c = document.createElement('canvas');
+    c.width = c.height = size;
+    const m = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, size, size);
+    URL.revokeObjectURL(url);
+    saveIcons({ ...getCustomIcons(), [key]: c.toDataURL('image/png') });
+  };
+  img.src = url;
+});
+
+// ── Logout sheet ──────────────────────────────────
+const logoutSheet = document.getElementById('logoutSheet');
+document.getElementById('btnCfg').addEventListener('click', () => { profileSheet.hidden = true; logoutSheet.hidden = false; });
+document.getElementById('btnLogoutCancel').addEventListener('click', () => { logoutSheet.hidden = true; });
+logoutSheet.addEventListener('click', e => { if (e.target === logoutSheet) logoutSheet.hidden = true; });
+document.getElementById('btnLogoutConfirm').addEventListener('click', () => {
+  logoutSheet.hidden = true;
+  clearSession();
+  avatarSynced = false;
+  loginScreen.hidden = false;
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('btnTrigger').hidden = true;
+  // Reset to login tab
+  document.getElementById('tabEntrar').classList.add('active');
+  document.getElementById('tabCriar').classList.remove('active');
+  document.getElementById('formLogin').hidden = false;
+  document.getElementById('formCadastro').hidden = true;
+});
+
+// ── Telefone ──────────────────────────────────────
+function normalizePhone(raw) {
+  raw = String(raw || '').trim();
+  const intl = raw.startsWith('+');
+  let d = raw.replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.replace(/^0+/, '');
+  if (!d) return '';
+  if (intl && !d.startsWith('55')) return d.replace(/^0+/, '');
+  if (d.startsWith('55') && d.length >= 12) return '55' + d.slice(2).replace(/^0+/, '');
+  return '55' + d.replace(/^0+/, '');
+}
+function phoneValid(p) {
+  if (p.startsWith('55')) return /^55[1-9][0-9][2-9][0-9]{7,8}$/.test(p);
+  return /^[0-9]{8,15}$/.test(p);
+}
+function formatPhone(p) {
+  const m = p.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+  return m ? '+55 (' + m[1] + ') ' + m[2] + '-' + m[3] : '+' + p;
+}
+function bindPhoneField(inputId, hintId) {
+  const inp = document.getElementById(inputId), hint = document.getElementById(hintId);
+  const base = hint.textContent;
+  const update = () => {
+    const p = normalizePhone(inp.value);
+    hint.style.color = '';
+    hint.textContent = !p ? base : phoneValid(p) ? 'Será salvo como ' + formatPhone(p) : 'Número incompleto ou inválido.';
+    if (p && !phoneValid(p)) hint.style.color = 'var(--no)';
+  };
+  inp.addEventListener('input', update);
+  inp.addEventListener('blur', () => { const p = normalizePhone(inp.value); if (p && phoneValid(p)) inp.value = formatPhone(p); update(); });
+}
+bindPhoneField('regPhone', 'regPhoneHint');
+bindPhoneField('waPhone', 'waPhoneHint');
+
+// ── WhatsApp modal ────────────────────────────────
+const waSheet = document.getElementById('waSheet');
+
+let waInitial = { phone: '', key: '' };
+function waDirty() {
+  const hasWa = getSession()?.tem_whatsapp;
+  const phone = normalizePhone(document.getElementById('waPhone').value);
+  const key = document.getElementById('waApiKey').value.trim();
+  document.getElementById('btnWaSave').disabled = !!hasWa && phone === waInitial.phone && key === waInitial.key;
+}
+function resetWaRemove() {
+  const b = document.getElementById('btnWaRemove');
+  b.classList.remove('confirm');
+  document.getElementById('waRemoveLbl').textContent = 'Remover';
+}
+function openWaSheet() {
+  profileSheet.hidden = true;
+  const s = getSession();
+  const hasWa = !!s?.tem_whatsapp;
+  document.getElementById('waTitle').textContent = hasWa ? 'Editar WhatsApp' : 'WhatsApp';
+  document.getElementById('waSubtitle').textContent = hasWa
+    ? 'Altere o número ou a API key do CallMeBot.'
+    : 'Configure para receber alertas diários.';
+  document.getElementById('waSetupSteps').style.display = hasWa ? 'none' : 'block';
+  document.getElementById('waExtra').hidden = !hasWa;
+  document.getElementById('waStatus').hidden = !hasWa;
+  document.getElementById('btnWaSave').textContent = hasWa ? 'Salvar alterações' : 'Salvar';
+  const eyeInput = document.getElementById('waApiKey');
+  eyeInput.type = 'password';
+  resetWaRemove();
+  const fillWa = pr => {
+    document.getElementById('waPhone').value = pr.telefone ? formatPhone(pr.telefone) : '';
+    document.getElementById('waApiKey').value = pr.apikey || '';
+    document.getElementById('waStatusNum').textContent = pr.telefone ? formatPhone(pr.telefone) : '';
+    waInitial = { phone: pr.telefone || '', key: pr.apikey || '' };
+    document.getElementById('waPhone').dispatchEvent(new Event('input'));
+    waDirty();
+  };
+  const cached = getProfile();
+  fillWa(hasWa ? cached : {});
+  if (hasWa && !cached.telefone && s) {
+    rpcAvatar('obter_perfil', { p_username: s.username }).then(pf => {
+      if (!pf || !pf.telefone || waSheet.hidden) return;
+      const np = { ...getProfile(), telefone: pf.telefone, apikey: pf.whatsapp_apikey || '' };
+      try { localStorage.setItem('vbm_profile_' + s.username.toLowerCase(), JSON.stringify(np)); } catch {}
+      fillWa(np); refreshUserUI();
+    }).catch(() => {});
+  }
+  document.getElementById('waErr').style.display = 'none';
+  waSheet.hidden = false;
+}
+['waPhone', 'waApiKey'].forEach(id => document.getElementById(id).addEventListener('input', waDirty));
+document.getElementById('btnWaEye').addEventListener('click', () => {
+  const inp = document.getElementById('waApiKey');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  document.getElementById('waEyeIcon').innerHTML = show
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+});
+document.getElementById('btnWaTest').addEventListener('click', async () => {
+  const err = document.getElementById('waErr');
+  const telefone = normalizePhone(document.getElementById('waPhone').value);
+  const apikey = document.getElementById('waApiKey').value.trim();
+  err.style.display = 'block';
+  if (!telefone || !apikey || !phoneValid(telefone)) { err.style.color = 'var(--no)'; err.textContent = 'Preencha um número e uma API key válidos para testar.'; return; }
+  const btn = document.getElementById('btnWaTest');
+  btn.disabled = true;
+  try {
+    const q = new URLSearchParams({ phone: '+' + telefone, text: 'Teste do V-Bucks Monitor: seus alertas estão funcionando.', apikey });
+    await fetch('https://api.callmebot.com/whatsapp.php?' + q, { mode: 'no-cors' });
+    err.style.color = 'var(--ok)'; err.textContent = 'Teste enviado. Confira seu WhatsApp em alguns segundos.';
+  } catch {
+    err.style.color = 'var(--no)'; err.textContent = 'Não foi possível enviar o teste.';
+  }
+  btn.disabled = false;
+});
+function setWaCache(telefone, apikey) {
+  const s = getSession();
+  if (!s) return;
+  try { localStorage.setItem('vbm_profile_' + s.username.toLowerCase(), JSON.stringify({ ...getProfile(), telefone, apikey })); } catch {}
+}
+document.getElementById('btnWa').addEventListener('click', openWaSheet);
+document.getElementById('btnWaTop').addEventListener('click', openWaSheet);
+document.querySelectorAll('.wa-copy').forEach(btn => btn.addEventListener('click', async () => {
+  const label = btn.textContent;
+  try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = 'Copiado ✓'; btn.classList.add('done'); }
+  catch { btn.textContent = 'Selecione e copie'; }
+  setTimeout(() => { btn.textContent = label; btn.classList.remove('done'); }, 1800);
+}));
+document.getElementById('btnWaCancel').addEventListener('click', () => { waSheet.hidden = true; });
+waSheet.addEventListener('click', e => { if (e.target === waSheet) waSheet.hidden = true; });
+
+document.getElementById('btnWaSave').addEventListener('click', async () => {
+  const s = getSession();
+  if (!s) return;
+  const telefone = normalizePhone(document.getElementById('waPhone').value);
+  const apikey   = document.getElementById('waApiKey').value.trim();
+  const err      = document.getElementById('waErr');
+  if (!telefone || !apikey) { err.textContent = 'Preencha telefone e API key.'; err.style.display = 'block'; return; }
+  if (!phoneValid(telefone)) { err.textContent = 'Número inválido. Use DDD + número, ex: (11) 99999-9999.'; err.style.display = 'block'; return; }
+  const btn = document.getElementById('btnWaSave');
+  btn.disabled = true; btn.textContent = '⟳';
+  err.style.display = 'none'; err.style.color = 'var(--no)';
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/atualizar_whatsapp`, {
+      method: 'POST',
+      headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_username: s.username, p_telefone: telefone, p_apikey: apikey })
+    });
+    const data = await r.json();
+    if (data && data.ok) {
+      setSession({ ...s, tem_whatsapp: true });
+      setWaCache(telefone, apikey);
+      refreshUserUI();
+      waSheet.hidden = true;
+      showMsg('✓ WhatsApp configurado com sucesso!', true);
+    } else {
+      err.textContent = (data && data.erro) || 'Erro ao salvar.';
+      err.style.display = 'block';
+    }
+  } catch(e) {
+    err.textContent = 'Erro de conexão.';
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Salvar';
+  }
+});
+
+document.getElementById('btnWaRemove').addEventListener('click', async () => {
+  const s = getSession();
+  if (!s) return;
+  const rb = document.getElementById('btnWaRemove');
+  if (!rb.classList.contains('confirm')) {
+    rb.classList.add('confirm');
+    document.getElementById('waRemoveLbl').textContent = 'Toque para confirmar';
+    setTimeout(resetWaRemove, 4000);
+    return;
+  }
+  try {
+    await fetch(`${SB_URL}/rest/v1/rpc/atualizar_whatsapp`, {
+      method: 'POST',
+      headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_username: s.username, p_telefone: null, p_apikey: null })
+    });
+    setSession({ ...s, tem_whatsapp: false });
+    setWaCache('', '');
+    refreshUserUI();
+    waSheet.hidden = true;
+    showMsg('WhatsApp removido.', true);
+  } catch {}
+});
+
+// ── Supabase ──────────────────────────────────────
+async function fetchAlertas() {
+  const r = await fetch(
+    `${SB_URL}/rest/v1/alertas_vbucks?order=data.desc&limit=60&select=*`,
+    { headers: { apikey: SB_ANON, Authorization: `Bearer ${SB_ANON}` } }
+  );
+  if (!r.ok) throw new Error(`Supabase ${r.status}`);
+  return r.json();
+}
+
+// ── GitHub runs ───────────────────────────────────
+async function fetchRuns() {
+  const headers = { Accept: 'application/vnd.github+json' };
+  const pat = getPat();
+  if (pat) headers.Authorization = `Bearer ${pat}`;
+  const r = await fetch(
+    `https://api.github.com/repos/${REPO}/actions/workflows/${WF}/runs?per_page=8`,
+    { headers }
+  );
+  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  return (await r.json()).workflow_runs || [];
+}
+
+// ── Today ─────────────────────────────────────────
+function todayUTC() { return new Date().toISOString().slice(0,10); }
+
+function renderToday(row) {
+  const card = document.getElementById('todayCard');
+  const key  = todayUTC();
+  const label = new Date(key + 'T12:00:00Z')
+    .toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (!row) {
+    card.className = 'today wait';
+    card.innerHTML = `<div class="today-eye">Hoje · ${label}</div>
+      <div class="today-main">Aguardando...</div>
+      <div class="today-sub">Nenhum registro encontrado ainda</div>`;
+    return;
+  }
+  const hora = new Date(row.enviado_em)
+    .toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', timeZone:'America/Sao_Paulo' });
+  const vbSvg = `<img class="today-vb" src="${VB_IMG}" alt="V-Bucks" style="width:0.8em;height:0.8em;object-fit:contain;vertical-align:middle;margin-right:6px">`;
+  if (row.tipo === 'vbucks') {
+    card.className = 'today ok';
+    card.innerHTML = `<div class="today-eye">Hoje · ${label}</div>
+      <div class="today-main">${vbSvg}${row.quantidade ?? '?'} V-Bucks</div>
+      <div class="today-sub">Alerta enviado às ${hora} BRT</div>`;
+  } else {
+    card.className = 'today no';
+    card.innerHTML = `<div class="today-eye">Hoje · ${label}</div>
+      <div class="today-main">Sem V-Bucks hoje</div>
+      <div class="today-sub">Verificado às ${hora} BRT</div>`;
+  }
+}
+
+// ── Grid ──────────────────────────────────────────
+let currentView = 'missions';
+let cachedAlertas = [];
+let cachedRuns = [];
+
+function renderWeek(rows) {
+  const byDate = Object.fromEntries(rows.map(r => [r.data, r]));
+  const key0   = todayUTC();
+  const DOWS   = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const today  = new Date(); today.setUTCHours(12,0,0,0);
+  let html = '';
+  // Today + 6 previous days
+  for (let i = -6; i <= 0; i++) {
+    const d = new Date(today); d.setUTCDate(today.getUTCDate() + i);
+    const k   = d.toISOString().slice(0,10);
+    const dow = DOWS[d.getDay()];
+    const num = d.getUTCDate();
+    const row = byDate[k];
+    let cls   = 'wdc' + (k === key0 ? ' td' : '');
+    let inner = `<span class="wdc-dow">${dow}</span><span class="wdc-day">${num}</span>`;
+    if (row) {
+      if (row.tipo === 'vbucks') {
+        cls += ' ok';
+        inner += `<img class="wdc-icon" src="${VB_IMG}" alt="V">`;
+        if (row.quantidade) inner += `<span class="wdc-qty">${row.quantidade}</span>`;
+      } else {
+        cls += ' no';
+        inner += `<span class="wdc-dash">—</span>`;
+      }
+    } else {
+      inner += `<span class="wdc-q">?</span>`;
+    }
+    html += `<div class="${cls}">${inner}</div>`;
+  }
+  document.getElementById('grid').innerHTML = `<div class="week-grid">${html}</div>`;
+}
+
+const _ic = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const MISSION_ICONS = {
+  'recuperar os dados': _ic('<path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>'),
+  'consertar o abrigo': _ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h6"/><path d="M20 13l-5 5m0 0a2.5 2.5 0 1 0 3.5 3.5L21 19"/>'),
+  'evacuar o abrigo': _ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'),
+  'evacuar os sobreviventes': _ic('<circle cx="9" cy="7" r="3"/><path d="M3 21v-2a5 5 0 0 1 5-5h2"/><path d="M14 17h7m-3-3l3 3-3 3"/>'),
+  'cavalgar o raio': _ic('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
+  'entregar a bomba': _ic('<circle cx="11" cy="14" r="7"/><path d="M15 8l2-2m0 0l2-1m-2 1l1 2"/>'),
+  'construir a grade de radar': _ic('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>'),
+  'destruir os acampamentos': _ic('<path d="M12 3l9 17H3z"/><path d="M12 10v4"/><path d="M9 20l3-5 3 5"/>'),
+  'enfrentar a tempestade': _ic('<path d="M17 18a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 6 18z"/><path d="M12 12l-2 4h3l-1 3"/>'),
+};
+function getCustomIcons() {
+  try { return JSON.parse(localStorage.getItem('vbm_icons_' + (getSession()?.username || '').toLowerCase()) || '{}') || {}; } catch { return {}; }
+}
+function missionIcon(tipo) {
+  const t = (tipo || '').toLowerCase();
+  const custom = getCustomIcons()[t];
+  if (custom) return `<img src="${custom}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;display:block">`;
+  if (MISSION_ICONS[t]) return MISSION_ICONS[t];
+  if (t.includes('tempestade')) return MISSION_ICONS['enfrentar a tempestade'];
+  return _ic('<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>');
+}
+const BOLT_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
+
+function renderMissions(rows) {
+  const today = todayUTC();
+  const container = document.getElementById('grid');
+  if (!rows.length) {
+    container.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px 0">Nenhum registro encontrado.</div>';
+    return;
+  }
+  const sorted = [...rows].sort((a,b) => b.data.localeCompare(a.data)).slice(0, 30);
+  let html = '';
+  let pastHtml = '';
+  let pastCount = 0;
+  sorted.forEach((row, idx) => {
+    const d     = new Date(row.data + 'T12:00:00Z');
+    const lbl   = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    const isToday = row.data === today;
+    const hora  = row.enviado_em
+      ? new Date(row.enviado_em).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', timeZone:'America/Sao_Paulo' })
+      : '—';
+    const statusCls = row.tipo === 'vbucks' ? 'ok' : 'no';
+    const statusLbl = row.tipo === 'vbucks' ? `${row.quantidade ?? '?'} V-Bucks` : 'Sem V-Bucks';
+    const openAttr  = isToday ? 'open' : '';
+    let missionBody = '';
+    if (row.tipo === 'vbucks') {
+      if (row.missoes_json && row.missoes_json.length) {
+        missionBody = row.missoes_json.map(m => `
+          <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+            <div class="mtile">${missionIcon(m.tipo)}</div>
+            <div style="min-width:0">
+              <div style="font-size:13px;font-weight:600;color:var(--ok);display:flex;align-items:center;gap:5px;white-space:nowrap"><img src="${VB_IMG}" width="14" height="14" alt="" style="object-fit:contain">${m.quantidade} V-Bucks</div>
+              <div style="font-size:12px;color:var(--fg)">${m.tipo || 'Missão'}</div>
+              ${m.zona ? `<div class="m-meta"><span>${m.zona}</span>${m.poder ? `<span class="pw">${BOLT_SVG}${m.poder}</span>` : ''}${m.biome ? `<span>${m.biome}</span>` : ''}</div>` : ''}
+            </div>
+          </div>`).join('').replace(/border-bottom[^;]+;([^}]*})?(?=<\/div>\s*$)/, '');
+      } else {
+        missionBody = `<div class="mission-detail"><img src="${VB_IMG}" width="22" height="22" alt="V"><span class="mission-qty">${row.quantidade ?? '?'} V-Bucks disponíveis</span></div>`;
+      }
+    } else {
+      missionBody = `<div style="color:var(--no);font-size:13px;padding-top:8px">Sem V-Bucks hoje</div>`;
+    }
+    const card = `<details class="mission-day ${statusCls}" ${openAttr}>
+      <summary class="mission-sum">
+        <span class="mission-dow">${lbl}</span>
+        <span class="mission-badge ${statusCls}">${statusLbl}</span>
+      </summary>
+      <div class="mission-body">
+        ${missionBody}
+        <div class="mission-time">Verificado às ${hora} BRT</div>
+      </div>
+    </details>`;
+    if (idx === 0) html += card; else { pastHtml += card; pastCount++; }
+  });
+  let past = '';
+  if (pastCount) {
+    past = `<button type="button" class="btn-past" id="btnPast">${pastOpen ? 'Ocultar dias anteriores ▴' : `Ver dias anteriores (${pastCount}) ▾`}</button>
+      <div class="mission-list" id="pastList" style="margin-top:10px" ${pastOpen ? '' : 'hidden'}>${pastHtml}</div>`;
+  }
+  container.innerHTML = `<div class="mission-list">${html}</div>${past}`;
+  const bp = document.getElementById('btnPast');
+  if (bp) bp.addEventListener('click', () => {
+    pastOpen = !pastOpen;
+    document.getElementById('pastList').hidden = !pastOpen;
+    bp.textContent = pastOpen ? 'Ocultar dias anteriores ▴' : `Ver dias anteriores (${pastCount}) ▾`;
+  });
+}
+let pastOpen = false;
+
+function renderGrid(rows) {
+  cachedAlertas = rows;
+  if (currentView === 'missions') {
+    renderMissions(rows);
+    document.getElementById('legend').hidden = true;
+    document.getElementById('runsSection').hidden = true;
+  } else {
+    renderWeek(rows);
+    document.getElementById('legend').hidden = false;
+    document.getElementById('runsSection').hidden = false;
+  }
+}
+
+document.querySelectorAll('.vt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentView = btn.dataset.view;
+    document.querySelectorAll('.vt').forEach(b => b.classList.toggle('active', b === btn));
+    renderGrid(cachedAlertas);
+    if (currentView === 'week' && cachedRuns.length) renderRuns(cachedRuns, cachedAlertas);
+    else if (currentView === 'missions') {
+      document.getElementById('legend').hidden = true;
+      document.getElementById('runsSection').hidden = true;
+    }
+  });
+});
+
+// ── Runs ──────────────────────────────────────────
+const RUN_LABELS = {
+  success:      ['ok',  '✓', 'Sucesso'],
+  failure:      ['no',  '✗', 'Falhou'],
+  in_progress:  ['run', '⟳', 'Rodando'],
+  cancelled:    ['skip','—', 'Cancelado'],
+  skipped:      ['skip','—', 'Ignorado'],
+};
+const EVENT_PT = { schedule: 'Agendado', workflow_dispatch: 'Manual', push: 'Push' };
+
+function renderRuns(runs, alertas) {
+  cachedRuns = runs;
+  const list = document.getElementById('runList');
+  if (!runs.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px 0">Nenhuma execução encontrada.</div>'; return; }
+  const byDate = Object.fromEntries((alertas || []).map(r => [r.data, r]));
+  const MAX_VISIBLE = 2;
+  const makeCard = (run) => {
+    const conc   = run.status !== 'completed' ? 'in_progress' : (run.conclusion || 'skipped');
+    const [cls, icon, label] = RUN_LABELS[conc] || ['skip','?', conc];
+    const runDate = run.created_at.slice(0,10);
+    const alerta  = byDate[runDate];
+    const dt      = new Date(run.created_at)
+      .toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', timeZone:'America/Sao_Paulo' });
+    const evento  = EVENT_PT[run.event] || run.event;
+    const dur     = run.updated_at && run.status === 'completed'
+      ? Math.round((new Date(run.updated_at) - new Date(run.created_at)) / 1000) + 's'
+      : '';
+    let alertaTag = '';
+    if (run.status !== 'completed') {
+      alertaTag = `<div style="font-size:10px;color:var(--ac);margin-top:2px">${run.status === 'in_progress' ? 'Rodando…' : 'Na fila…'}</div>`;
+    } else if (run.conclusion === 'success') {
+      if (alerta) {
+        const runStart  = new Date(run.created_at);
+        const alertSent = new Date(alerta.enviado_em);
+        if (runStart < alertSent) {
+          if (alerta.tipo === 'vbucks') {
+            alertaTag = `<div style="font-size:10px;color:var(--ok);display:flex;align-items:center;gap:3px;margin-top:2px"><img src="${VB_IMG}" width="10" height="10" alt="V">${alerta.quantidade ?? '?'} V-Bucks enviado</div>`;
+          } else {
+            alertaTag = `<div style="font-size:10px;color:var(--muted);margin-top:2px">Sem V-Bucks — alerta enviado</div>`;
+          }
+        } else {
+          const hora = alertSent.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', timeZone:'America/Sao_Paulo' });
+          alertaTag = `<div style="font-size:10px;color:var(--muted);margin-top:2px">Alerta já enviado às ${hora} BRT</div>`;
+        }
+      } else {
+        alertaTag = `<div style="font-size:10px;color:var(--muted);margin-top:2px">Sem registro de alerta</div>`;
+      }
+    }
+    return `<a class="run-card" href="${run.html_url}" target="_blank" rel="noopener">
+      <div class="run-icon ${cls}">${icon}</div>
+      <div class="run-info">
+        <div class="run-title">${dt} BRT</div>
+        <div class="run-meta">${evento}${dur ? ' · ' + dur : ''}${alertaTag}</div>
+      </div>
+      <div class="run-badge ${cls}">${label}</div>
+    </a>`;
+  };
+
+  const visible = runs.slice(0, MAX_VISIBLE);
+  const rest    = runs.slice(MAX_VISIBLE);
+  let html = visible.map(makeCard).join('');
+  if (rest.length) {
+    const n = rest.length;
+    html += `<button type="button" class="btn-more" id="btnMoreRuns" data-open="0">Ver mais ${n} execuç${n===1?'ão':'ões'} ▾</button>`;
+    html += rest.map(r => `<div class="extra-run" hidden>${makeCard(r)}</div>`).join('');
+  }
+  list.innerHTML = html;
+  document.getElementById('btnMoreRuns')?.addEventListener('click', function() {
+    const open = this.dataset.open === '1';
+    list.querySelectorAll('.extra-run').forEach(el => { el.hidden = open; });
+    this.dataset.open = open ? '0' : '1';
+    this.textContent  = open
+      ? `Ver mais ${rest.length} execuç${rest.length===1?'ão':'ões'} ▾`
+      : `Ocultar ▴`;
+  });
+}
+
+// ── Feedback ──────────────────────────────────────
+function showMsg(txt, ok) {
+  const el = document.getElementById('fmsg');
+  el.textContent = txt;
+  el.className = 'fmsg show ' + (ok ? 'ok-m' : 'err-m');
+  setTimeout(() => { el.className = 'fmsg'; }, 6000);
+}
+
+// ── Estado da execução ────────────────────────────
+let pendingTrigger = 0;
+let fastPoll = null;
+function runHora(iso) {
+  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/Sao_Paulo' });
+}
+function syncRunState(runs) {
+  if (pendingTrigger) {
+    const started = runs.find(r => new Date(r.created_at).getTime() >= pendingTrigger - 60000);
+    if (Date.now() - pendingTrigger > 6 * 60000) pendingTrigger = 0;
+    else if (started && started.status === 'completed') pendingTrigger = 0;
+  }
+  const active = runs.find(r => r.status !== 'completed');
+  const banner = document.getElementById('runBanner');
+  if (active) {
+    document.getElementById('runBannerT').textContent = active.status === 'in_progress' ? 'Workflow em execução' : 'Workflow na fila';
+    document.getElementById('runBannerS').textContent = 'Iniciado às ' + runHora(active.created_at) + ' BRT · atualizando automaticamente';
+    banner.hidden = false;
+  } else if (pendingTrigger) {
+    document.getElementById('runBannerT').textContent = 'Disparo enviado';
+    document.getElementById('runBannerS').textContent = 'Aguardando o GitHub iniciar a execução…';
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+  }
+  return !!active || !!pendingTrigger;
+}
+function updateRunBanner(runs) { syncRunState(runs || []); }
+function startFastPoll() {
+  clearInterval(fastPoll);
+  fastPoll = setInterval(async () => {
+    try {
+      const runs = await fetchRuns();
+      cachedRuns = runs;
+      const busy = syncRunState(runs);
+      if (currentView === 'week') renderRuns(runs, cachedAlertas);
+      if (!busy) { clearInterval(fastPoll); fastPoll = null; loadData(); }
+    } catch {}
+  }, 4000);
+}
+
+// ── Trigger ───────────────────────────────────────
+document.getElementById('btnTrigger').addEventListener('click', async () => {
+  const pat = getPat();
+  if (!pat) return;
+  const btn = document.getElementById('btnTrigger');
+  btn.disabled = true;
+  try {
+    const r = await fetch(
+      `https://api.github.com/repos/${REPO}/actions/workflows/${WF}/dispatches`,
+      { method:'POST',
+        headers:{ Authorization:`Bearer ${pat}`, Accept:'application/vnd.github+json', 'Content-Type':'application/json' },
+        body: JSON.stringify({ ref:'main' }) }
+    );
+    if (r.status === 204) {
+      pendingTrigger = Date.now();
+      updateRunBanner(cachedRuns);
+      startFastPoll();
+      showMsg('✓ Workflow disparado! Resultado em ~2 minutos.', true);
+    } else {
+      throw new Error(`GitHub ${r.status}`);
+    }
+  } catch(e) { showMsg(e.message, false); }
+  finally { btn.disabled = false; }
+});
+
+// ── Load ──────────────────────────────────────────
+async function loadData() {
+  refreshUserUI();
+  syncAvatar();
+  try {
+    const [alertas, runs] = await Promise.all([fetchAlertas(), fetchRuns()]);
+    renderToday(alertas.find(r => r.data === todayUTC()) || null);
+    renderGrid(alertas);
+    cachedRuns = runs;
+    if (currentView === 'week') renderRuns(runs, alertas);
+    if (syncRunState(runs) && !fastPoll) startFastPoll();
+    document.getElementById('lastUp').textContent =
+      'Atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+  } catch(e) {
+    showMsg('Erro ao carregar: ' + e.message, false);
+  }
+}
+
+// ── Boot ──────────────────────────────────────────
+const session = getSession();
+if (session) {
+  loginScreen.hidden = true;
+  document.getElementById('btnTrigger').hidden = !session.pat;
+  loadData();
+}
+setInterval(() => { if (getSession()) loadData(); }, 30_000);
+</script>
