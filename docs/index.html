@@ -85,6 +85,10 @@ select.sel,.inp{height:38px;padding:0 10px;border-radius:10px;border:1px solid v
 .row{border-bottom:1px solid var(--border);content-visibility:auto;contain-intrinsic-size:auto 64px}
 .row:last-child{border-bottom:0}
 .row .cols{min-height:64px}
+@media (min-width:821px){
+.thead>div:nth-child(n+3),.row .c-niv,.row .c-vb,.row .c-prev,.row .c-dias,.row .c-mis,.row .c-login,.row .c-acts{text-align:center;justify-self:stretch;justify-content:center}
+.row .c-vb,.row .c-prev,.row .c-mis,.row .c-login,.row .c-acts{display:flex;align-items:center}
+}
 .row.dragover{box-shadow:inset 0 2px 0 var(--ac)}
 .row.dragging{opacity:.45}
 .handle{color:var(--muted);cursor:grab;display:flex;justify-content:center;user-select:none;font-size:16px;letter-spacing:-2px}
